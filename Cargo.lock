@@ -1518,10 +1518,13 @@ checksum = "1033caf0b349c518623b5396bfb2cf0bddf44f0306d543a250e5743297aafd10"
 name = "gym-app"
 version = "0.1.0"
 dependencies = [
+ "hex",
+ "hmac",
  "laravel-rust",
  "mimalloc",
  "serde",
  "serde_json",
+ "sha2",
  "thiserror",
  "tokio",
  "tracing",

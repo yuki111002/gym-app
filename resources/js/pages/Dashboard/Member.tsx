@@ -80,8 +80,8 @@ export const memberNavItems: DashboardNavItem[] = [
     {
         id: 'attendance',
         label: 'QR Attendance',
-        description: 'Present your personal QR pass at the front desk and review your check-in streak.',
-        badge: 'Shell',
+        href: '/attendance/scan',
+        description: 'Scan the daily front-desk QR code to check in and review your attendance history.',
         icon: (
             <svg
                 viewBox="0 0 24 24"

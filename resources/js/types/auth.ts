@@ -73,6 +73,33 @@ export interface ClientMonitorFilters {
     status: 'all' | 'active' | 'pending' | 'expired';
 }
 
+export interface AttendanceLogItem {
+    id: number;
+    user_id: number;
+    status: 'valid' | 'denied_expired';
+    checked_in_at: string;
+}
+
+export interface PersonnelAttendanceRow {
+    id: number;
+    user_id: number;
+    member_name: string;
+    member_email: string;
+    status: 'valid' | 'denied_expired';
+    checked_in_at: string;
+}
+
+export interface AttendanceCounts {
+    all: number;
+    valid: number;
+    denied_expired: number;
+}
+
+export interface AppliedAttendanceFilters {
+    date: string;
+    status: 'all' | 'valid' | 'denied_expired';
+}
+
 export function formatPrice(cents: number): string {
     return new Intl.NumberFormat('en-US', {
         style: 'currency',
@@ -90,5 +117,20 @@ export function formatDate(iso: string | null): string {
         day: 'numeric',
         year: 'numeric',
         timeZone: 'UTC',
+    }).format(parsed);
+}
+
+export function formatDateTime(iso: string): string {
+    const parsed = new Date(iso);
+    if (Number.isNaN(parsed.getTime())) return '—';
+
+    return new Intl.DateTimeFormat('en-US', {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        timeZone: 'UTC',
+        timeZoneName: 'short',
     }).format(parsed);
 }

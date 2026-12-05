@@ -10,7 +10,7 @@ import {
     formatDate,
 } from '@/types/auth';
 
-const personnelNavItems: DashboardNavItem[] = [
+export const personnelNavItems: DashboardNavItem[] = [
     {
         id: 'subscriptions',
         label: 'Client Subscriptions',
@@ -37,8 +37,8 @@ const personnelNavItems: DashboardNavItem[] = [
     {
         id: 'attendance',
         label: 'Attendance Logs',
-        description: 'Audit front-desk check-ins, expired-pass denials, and daily member foot traffic.',
-        badge: 'Shell',
+        href: '/personnel/attendance',
+        description: 'Display the daily front-desk check-in QR code and monitor member attendance logs.',
         icon: (
             <svg
                 viewBox="0 0 24 24"

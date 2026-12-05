@@ -1,6 +1,8 @@
+pub mod attendance;
 pub mod auth;
 pub mod dashboard;
 pub mod packages;
+pub mod personnel_attendance;
 pub mod personnel_dashboard;
 pub mod personnel_subscriptions;
 pub mod subscriptions;

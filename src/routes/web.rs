@@ -3,7 +3,8 @@ use laravel::http::middleware::PreventRequestForgery;
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    auth, dashboard, packages, personnel_dashboard, personnel_subscriptions, subscriptions, welcome,
+    attendance, auth, dashboard, packages, personnel_attendance, personnel_dashboard, personnel_subscriptions,
+    subscriptions, welcome,
 };
 use crate::http::middleware::ensure_role;
 
@@ -24,6 +25,10 @@ pub fn routes(route: &mut Router) {
         route
             .post("/subscriptions", subscriptions::store)
             .middleware(ensure_role("member"));
+        route.get("/attendance/scan", attendance::show);
+        route
+            .post("/attendance/check-in", attendance::store)
+            .middleware(ensure_role("member"));
 
         route
             .prefix("/personnel")
@@ -32,6 +37,7 @@ pub fn routes(route: &mut Router) {
                 route.get("/dashboard", personnel_dashboard::show);
                 route.get("/clients", personnel_dashboard::clients);
                 route.patch("/subscriptions/{subscription}", personnel_subscriptions::update);
+                route.get("/attendance", personnel_attendance::index);
             });
     });
 
