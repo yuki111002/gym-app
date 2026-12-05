@@ -26,3 +26,188 @@
     --color-gym-accent: #22c55e;
     --color-gym-danger: #f87171;
 }
+
+.skip-link:where(:not(:focus-within, :active)) {
+    position: absolute;
+    clip-path: inset(50%);
+    overflow: hidden;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: -1px;
+    padding: 0;
+    border: 0;
+    white-space: nowrap;
+}
+
+.hero-display-title {
+    font-size: clamp(2.5rem, 1.8rem + 3vw, 5rem);
+    line-height: 0.96;
+    text-wrap: balance;
+}
+
+/* Responsive site navigation: single semantic nav tree, popover when collapsed, inline when it fits */
+.site-header {
+    .header-inner > * {
+        flex-shrink: 0;
+        white-space: nowrap;
+    }
+
+    .menu-button {
+        anchor-name: --menu-button;
+    }
+
+    .site-menu {
+        position: fixed;
+        inset: auto;
+        inset-block-start: 4.5rem;
+        inset-block-start: anchor(--menu-button bottom);
+        inset-inline-end: 1rem;
+        inline-size: min(82dvw, 22rem);
+        max-inline-size: calc(100dvw - 2rem);
+        block-size: fit-content;
+        max-block-size: calc(100dvh - 6rem);
+        margin: 0;
+        margin-block-start: 0.5rem;
+        overflow: auto;
+        border: 1px solid var(--color-gym-border);
+        border-radius: 1rem;
+        background-color: var(--color-gym-surface);
+        color: var(--color-gym-ink);
+        padding: 0.75rem;
+        box-shadow: 0 24px 48px -12px rgb(0 0 0 / 0.55);
+    }
+
+    .site-menu:is(:popover-open, .\:popover-open) {
+        display: flex;
+        flex-direction: column;
+        gap: 0.375rem;
+    }
+
+    .site-menu a[aria-current='page'] {
+        position: relative;
+        color: var(--color-gym-ink);
+        font-weight: 700;
+        background-color: var(--color-gym-card);
+    }
+
+    .site-menu a[aria-current='page']::after {
+        content: '';
+        position: absolute;
+        inset-inline: 0.75rem;
+        inset-block-end: 0.25rem;
+        block-size: 2px;
+        border-radius: 999px;
+        background-color: var(--color-gym-primary);
+    }
+}
+
+.site-header.is-measuring,
+.site-header.is-measuring * {
+    transition: none !important;
+}
+
+.site-header.is-wide {
+    .menu-button {
+        display: none;
+    }
+
+    .site-menu {
+        position: static;
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        gap: 0.5rem;
+        inline-size: auto;
+        max-inline-size: none;
+        block-size: auto;
+        max-block-size: none;
+        overflow: visible;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+        background: transparent;
+        box-shadow: none;
+    }
+
+    .site-menu::backdrop {
+        display: none;
+    }
+}
+
+@supports not selector(:popover-open) {
+    .site-header:not(.is-wide) [popover]:not(.\:popover-open) {
+        display: none;
+    }
+}
+
+/* Preview card grid with subgrid row alignment, container queries, and stretched-link focus */
+.gym-card-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.25rem;
+}
+
+@media (min-width: 48rem) {
+    .gym-card-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 64rem) {
+    .gym-card-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+.gym-card-item {
+    display: grid;
+    grid-template-rows: subgrid;
+    grid-row: span 3;
+}
+
+.gym-preview-card {
+    container-type: inline-size;
+    display: grid;
+    grid-template-rows: subgrid;
+    grid-row: span 3;
+    row-gap: 1rem;
+    position: relative;
+}
+
+.gym-preview-card a.card-link::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+}
+
+.gym-preview-card a.card-link:focus-visible {
+    outline: none;
+}
+
+.gym-preview-card:has(a.card-link:focus-visible) {
+    outline: 2px solid var(--color-gym-primary);
+    outline-offset: 3px;
+    border-color: var(--color-gym-primary);
+}
+
+.gym-preview-card:has(a.card-link:hover) {
+    border-color: color-mix(in oklab, var(--color-gym-primary) 65%, transparent);
+    background-color: var(--color-gym-card);
+}
+
+@container (inline-size >= 21rem) {
+    .gym-preview-card {
+        padding: 1.75rem;
+    }
+}
+
+@media (forced-colors: active) {
+    .site-header .site-menu a[aria-current='page'] {
+        outline: 2px solid Highlight;
+    }
+
+    .gym-preview-card:has(a.card-link:focus-visible) {
+        outline: 3px solid Highlight;
+    }
+}
