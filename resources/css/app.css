@@ -7,8 +7,22 @@
 @source not '../../target';
 
 @theme {
+    --font-display: 'Barlow Condensed', ui-sans-serif, system-ui, sans-serif;
     --font-sans:
-        'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+        'Barlow', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
     --font-serif: 'Instrument Serif', ui-serif, Georgia, serif;
+
+    --color-gym-canvas: #111827;
+    --color-gym-surface: #1f2937;
+    --color-gym-card: #263141;
+    --color-gym-muted: #334155;
+    --color-gym-border: #374151;
+    --color-gym-ink: #f8fafc;
+    --color-gym-subtle: #cbd5e1;
+    --color-gym-primary: #f97316;
+    --color-gym-primary-hover: #fb923c;
+    --color-gym-on-primary: #0f172a;
+    --color-gym-accent: #22c55e;
+    --color-gym-danger: #f87171;
 }
