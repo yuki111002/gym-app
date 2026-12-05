@@ -1,9 +1,26 @@
 use app::models::{AttendanceLog, Order, OrderItem, Product, ServicePackage, Subscription, User, UserFactory};
-use laravel::model::{Column, Model};
+use laravel::db::{self, values};
+use laravel::model::{Column, Model, create};
+use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 
 fn assert_column<M: Model, T>(col: Column<M, T>, expected: &str) {
     assert_eq!(col.name(), expected);
+}
+
+async fn insert_user(email: &str) -> laravel::Result<u64> {
+    let id = db::table("users")
+        .insert_get_id(
+            values! {
+                name: "Test Member",
+                email: email,
+                password: "hashed-password",
+            },
+            "id",
+        )
+        .await?;
+
+    Ok(u64::try_from(id).expect("generated user id should be non-negative"))
 }
 
 #[test]
@@ -83,4 +100,170 @@ fn attendance_log_model_defines_expected_table_and_columns() {
 #[test]
 fn user_and_user_factory_remain_exported() {
     let _type_check: fn() -> UserFactory = User::factory;
+}
+
+#[laravel::test]
+async fn migrated_tables_persist_and_hydrate_all_domain_models(_app: Application) -> laravel::Result<()> {
+    let user_id = insert_user("member@gymbro.test").await?;
+
+    let product = create!(Product {
+        name: "Whey Protein",
+        category: "supplement",
+        description: "2lb vanilla tub",
+        price_cents: 4500,
+        stock: 12,
+        variant: "Vanilla",
+        is_active: true,
+    })
+    .await?;
+
+    let fetched_product = Product::find_or_fail(product.id).await?;
+    assert_eq!(fetched_product.name, "Whey Protein");
+    assert_eq!(fetched_product.category, "supplement");
+    assert_eq!(fetched_product.description.as_deref(), Some("2lb vanilla tub"));
+    assert_eq!(fetched_product.price_cents, 4500);
+    assert_eq!(fetched_product.stock, 12);
+    assert_eq!(fetched_product.variant.as_deref(), Some("Vanilla"));
+    assert_eq!(fetched_product.image_url, None);
+    assert!(fetched_product.is_active);
+
+    let package = create!(ServicePackage {
+        name: "Monthly Membership",
+        package_type: "membership",
+        duration_days: 30,
+        price_cents: 5000,
+        is_active: true,
+    })
+    .await?;
+
+    let fetched_package = ServicePackage::find_or_fail(package.id).await?;
+    assert_eq!(fetched_package.name, "Monthly Membership");
+    assert_eq!(fetched_package.package_type, "membership");
+    assert_eq!(fetched_package.description, None);
+    assert_eq!(fetched_package.duration_days, 30);
+    assert_eq!(fetched_package.price_cents, 5000);
+    assert!(fetched_package.is_active);
+
+    let starts_at: Timestamp = laravel::now().into();
+    let subscription = create!(Subscription {
+        user_id: user_id,
+        service_package_id: package.id,
+        status: "active",
+        starts_at: starts_at,
+    })
+    .await?;
+
+    let fetched_subscription = Subscription::find_or_fail(subscription.id).await?;
+    assert_eq!(fetched_subscription.user_id, user_id);
+    assert_eq!(fetched_subscription.service_package_id, package.id);
+    assert_eq!(fetched_subscription.status, "active");
+    assert!(fetched_subscription.starts_at.is_some());
+    assert_eq!(fetched_subscription.ends_at, None);
+
+    let order = create!(Order {
+        user_id: user_id,
+        total_cents: 9000,
+        status: "pending",
+    })
+    .await?;
+
+    let fetched_order = Order::find_or_fail(order.id).await?;
+    assert_eq!(fetched_order.user_id, user_id);
+    assert_eq!(fetched_order.total_cents, 9000);
+    assert_eq!(fetched_order.status, "pending");
+
+    let item = create!(OrderItem {
+        order_id: order.id,
+        product_id: product.id,
+        quantity: 2,
+        unit_price_cents: 4500,
+    })
+    .await?;
+
+    let fetched_item = OrderItem::find_or_fail(item.id).await?;
+    assert_eq!(fetched_item.order_id, order.id);
+    assert_eq!(fetched_item.product_id, product.id);
+    assert_eq!(fetched_item.quantity, 2);
+    assert_eq!(fetched_item.unit_price_cents, 4500);
+
+    let log = create!(AttendanceLog {
+        user_id: user_id,
+        status: "valid",
+        checked_in_at: laravel::now(),
+    })
+    .await?;
+
+    let fetched_log = AttendanceLog::find_or_fail(log.id).await?;
+    assert_eq!(fetched_log.user_id, user_id);
+    assert_eq!(fetched_log.status, "valid");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn foreign_key_constraints_reject_invalid_references(_app: Application) -> laravel::Result<()> {
+    let missing_id = 999_999_999u64;
+
+    let order_err = db::transaction(async |_| {
+        create!(Order {
+            user_id: missing_id,
+            total_cents: 1000,
+            status: "pending",
+        })
+        .await
+    })
+    .await
+    .expect_err("orders.user_id must enforce users foreign key");
+    assert!(
+        order_err.to_string().to_lowercase().contains("foreign key"),
+        "expected foreign key violation, got: {order_err}"
+    );
+
+    let sub_err = db::transaction(async |_| {
+        create!(Subscription {
+            user_id: missing_id,
+            service_package_id: missing_id,
+            status: "pending",
+        })
+        .await
+    })
+    .await
+    .expect_err("subscriptions must enforce foreign keys");
+    assert!(
+        sub_err.to_string().to_lowercase().contains("foreign key"),
+        "expected foreign key violation, got: {sub_err}"
+    );
+
+    let item_err = db::transaction(async |_| {
+        create!(OrderItem {
+            order_id: missing_id,
+            product_id: missing_id,
+            quantity: 1,
+            unit_price_cents: 1000,
+        })
+        .await
+    })
+    .await
+    .expect_err("order_items must enforce foreign keys");
+    assert!(
+        item_err.to_string().to_lowercase().contains("foreign key"),
+        "expected foreign key violation, got: {item_err}"
+    );
+
+    let log_err = db::transaction(async |_| {
+        create!(AttendanceLog {
+            user_id: missing_id,
+            status: "denied_expired",
+            checked_in_at: laravel::now(),
+        })
+        .await
+    })
+    .await
+    .expect_err("attendance_logs.user_id must enforce users foreign key");
+    assert!(
+        log_err.to_string().to_lowercase().contains("foreign key"),
+        "expected foreign key violation, got: {log_err}"
+    );
+
+    Ok(())
 }
