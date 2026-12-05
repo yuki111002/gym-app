@@ -2,7 +2,7 @@ use laravel::db::seeder;
 use laravel::model::create;
 use laravel::prelude::*;
 
-use crate::models::{ServicePackage, Subscription, User};
+use crate::models::{Product, ServicePackage, Subscription, User};
 
 #[seeder(default, without_events)]
 pub async fn database() -> laravel::Result<()> {
@@ -135,6 +135,73 @@ pub async fn database() -> laravel::Result<()> {
             starts_at: now.minus(100.days()).timestamp(),
             ends_at: now.minus(10.days()).timestamp(),
         })
+        .await?;
+    }
+
+    let seed_products = [
+        (
+            "Gym Bro Oversized Pump Tee",
+            "merch",
+            "Heavyweight 240gsm cotton pump cover with dropped shoulders.",
+            3200,
+            25,
+            "Black / L",
+        ),
+        (
+            "High-Waist Performance Leggings",
+            "merch",
+            "Squat-proof four-way stretch compression leggings.",
+            5400,
+            18,
+            "Charcoal / M",
+        ),
+        (
+            "Heavy-Duty Lifting Straps",
+            "merch",
+            "Padded cotton figure-8 wrist straps for heavy pulls.",
+            1800,
+            40,
+            "One Size",
+        ),
+        (
+            "Creatine Monohydrate 300g",
+            "supplement",
+            "Pure micronized creatine monohydrate for strength and power.",
+            2900,
+            30,
+            "Unflavored / 60 Servings",
+        ),
+        (
+            "Whey Protein Isolate",
+            "supplement",
+            "27g fast-digesting isolate protein per scoop with minimal carbs.",
+            5900,
+            15,
+            "Double Chocolate / 2lb",
+        ),
+        (
+            "High-Stim Pre-Workout",
+            "supplement",
+            "Clean energy, focus, and pump formula for intense training.",
+            4200,
+            20,
+            "Blood Orange / 30 Servings",
+        ),
+    ];
+
+    for (name, category, description, price_cents, stock, variant) in seed_products {
+        Product::first_or_create(
+            Product::name.eq(name),
+            create!(Product {
+                name: name,
+                category: category,
+                description: description,
+                price_cents: price_cents,
+                stock: stock,
+                variant: variant,
+                is_active: true,
+            }),
+        )
         .await?;
     }
 

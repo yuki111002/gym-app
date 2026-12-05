@@ -61,8 +61,8 @@ export const personnelNavItems: DashboardNavItem[] = [
     {
         id: 'orders',
         label: 'Orders',
+        href: '/personnel/orders',
         description: 'Track pending merchandise and supplement orders through payment and front-desk pickup.',
-        badge: 'Shell',
         icon: (
             <svg
                 viewBox="0 0 24 24"
@@ -84,8 +84,8 @@ export const personnelNavItems: DashboardNavItem[] = [
     {
         id: 'inventory',
         label: 'Inventory',
+        href: '/personnel/inventory',
         description: 'Manage product stock counts, pricing, variants, and active storefront availability.',
-        badge: 'Shell',
         icon: (
             <svg
                 viewBox="0 0 24 24"

@@ -100,6 +100,80 @@ export interface AppliedAttendanceFilters {
     status: 'all' | 'valid' | 'denied_expired';
 }
 
+export interface ProductItem {
+    id: number;
+    name: string;
+    category: 'merch' | 'supplement';
+    description: string | null;
+    price_cents: number;
+    stock: number;
+    variant: string | null;
+    image_url: string | null;
+    is_active: boolean;
+}
+
+export interface CategoryCounts {
+    all: number;
+    merch: number;
+    supplement: number;
+}
+
+export interface AppliedStoreFilters {
+    category: 'all' | 'merch' | 'supplement';
+}
+
+export interface CartLineItem {
+    product_id: number;
+    name: string;
+    category: 'merch' | 'supplement';
+    variant: string | null;
+    unit_price_cents: number;
+    quantity: number;
+    stock: number;
+    line_total_cents: number;
+}
+
+export interface OrderLineSummary {
+    id: number;
+    product_id: number;
+    product_name: string;
+    variant: string | null;
+    quantity: number;
+    unit_price_cents: number;
+    line_total_cents: number;
+}
+
+export interface MemberOrderSummary {
+    id: number;
+    total_cents: number;
+    status: 'pending' | 'paid' | 'picked_up' | 'cancelled';
+    created_at: string;
+    items: OrderLineSummary[];
+}
+
+export interface PersonnelOrderRow {
+    id: number;
+    user_id: number;
+    member_name: string;
+    member_email: string;
+    total_cents: number;
+    status: 'pending' | 'paid' | 'picked_up' | 'cancelled';
+    created_at: string;
+    items: OrderLineSummary[];
+}
+
+export interface OrderStatusCounts {
+    all: number;
+    pending: number;
+    paid: number;
+    picked_up: number;
+    cancelled: number;
+}
+
+export interface AppliedOrderFilters {
+    status: 'all' | 'pending' | 'paid' | 'picked_up' | 'cancelled';
+}
+
 export function formatPrice(cents: number): string {
     return new Intl.NumberFormat('en-US', {
         style: 'currency',
