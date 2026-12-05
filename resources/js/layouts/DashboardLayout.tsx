@@ -9,7 +9,7 @@ interface DashboardLayoutProps {
     homeHref: string;
     navItems: DashboardNavItem[];
     activeSection: string;
-    onSelectSection: (id: string) => void;
+    onSelectSection?: (id: string) => void;
     children: ReactNode;
 }
 
@@ -22,7 +22,7 @@ export default function DashboardLayout({
     onSelectSection,
     children,
 }: DashboardLayoutProps) {
-    const { auth, name } = usePage<SharedProps>().props;
+    const { auth, name, status } = usePage<SharedProps>().props;
     const user = auth.user;
     const isPersonnel = user?.role === 'personnel';
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -41,7 +41,7 @@ export default function DashboardLayout({
     }, [mobileMenuOpen]);
 
     function handleSelect(id: string) {
-        onSelectSection(id);
+        onSelectSection?.(id);
         setMobileMenuOpen(false);
     }
 
@@ -108,18 +108,14 @@ export default function DashboardLayout({
                 <nav aria-label={`${portalLabel} navigation`} className="flex flex-col gap-1.5 px-3 py-5">
                     {navItems.map((item) => {
                         const active = item.id === activeSection;
-                        return (
-                            <button
-                                key={item.id}
-                                type="button"
-                                onClick={() => handleSelect(item.id)}
-                                aria-current={active ? 'page' : undefined}
-                                className={`group relative flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-lg px-3.5 py-2.5 text-left text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gym-primary motion-reduce:transition-none ${
-                                    active
-                                        ? 'bg-gym-card text-gym-ink shadow-sm ring-1 ring-gym-primary/40'
-                                        : 'text-gym-subtle hover:bg-gym-card/60 hover:text-gym-ink'
-                                }`}
-                            >
+                        const classes = `group relative flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-lg px-3.5 py-2.5 text-left text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gym-primary motion-reduce:transition-none ${
+                            active
+                                ? 'bg-gym-card text-gym-ink shadow-sm ring-1 ring-gym-primary/40'
+                                : 'text-gym-subtle hover:bg-gym-card/60 hover:text-gym-ink'
+                        }`;
+
+                        const inner = (
+                            <>
                                 {active && (
                                     <span
                                         aria-hidden="true"
@@ -141,6 +137,32 @@ export default function DashboardLayout({
                                         {item.badge}
                                     </span>
                                 )}
+                            </>
+                        );
+
+                        if (item.href) {
+                            return (
+                                <Link
+                                    key={item.id}
+                                    href={item.href}
+                                    onClick={() => setMobileMenuOpen(false)}
+                                    aria-current={active ? 'page' : undefined}
+                                    className={classes}
+                                >
+                                    {inner}
+                                </Link>
+                            );
+                        }
+
+                        return (
+                            <button
+                                key={item.id}
+                                type="button"
+                                onClick={() => handleSelect(item.id)}
+                                aria-current={active ? 'page' : undefined}
+                                className={classes}
+                            >
+                                {inner}
                             </button>
                         );
                     })}
@@ -273,7 +295,18 @@ export default function DashboardLayout({
                     )}
                 </header>
 
-                <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 lg:px-8">{children}</main>
+                <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
+                    {status && (
+                        <div
+                            role="status"
+                            className="mb-6 flex items-center gap-3 rounded-xl border border-gym-accent/40 bg-gym-accent/15 px-4 py-3 text-sm font-medium text-gym-accent"
+                        >
+                            <span className="size-2 shrink-0 rounded-full bg-gym-accent" aria-hidden="true" />
+                            <span>{status}</span>
+                        </div>
+                    )}
+                    {children}
+                </main>
             </div>
         </div>
     );

@@ -1,13 +1,19 @@
-import { usePage } from '@inertiajs/react';
-import { useState } from 'react';
+import { Link, usePage } from '@inertiajs/react';
 
 import DashboardLayout from '@/layouts/DashboardLayout';
-import type { DashboardNavItem, SharedProps } from '@/types/auth';
+import {
+    type DashboardNavItem,
+    type MemberSubscriptionSummary,
+    type SharedProps,
+    formatDate,
+    formatPrice,
+} from '@/types/auth';
 
-const memberNavItems: DashboardNavItem[] = [
+export const memberNavItems: DashboardNavItem[] = [
     {
         id: 'overview',
         label: 'Overview',
+        href: '/dashboard',
         description: 'Track your active membership window, upcoming coaching sessions, and recent activity.',
         icon: (
             <svg
@@ -52,8 +58,8 @@ const memberNavItems: DashboardNavItem[] = [
     {
         id: 'packages',
         label: 'Packages',
+        href: '/packages',
         description: 'Compare membership tiers and coaching packages and submit subscription requests.',
-        badge: 'Shell',
         icon: (
             <svg
                 viewBox="0 0 24 24"
@@ -104,10 +110,25 @@ const memberNavItems: DashboardNavItem[] = [
     },
 ];
 
-export default function MemberDashboard() {
+interface MemberDashboardProps {
+    subscription: MemberSubscriptionSummary | null;
+}
+
+function statusBadgeStyle(status: string): string {
+    if (status === 'active') {
+        return 'border-gym-accent/40 bg-gym-accent/15 text-gym-accent';
+    }
+    if (status === 'pending') {
+        return 'border-gym-primary/40 bg-gym-primary/15 text-gym-primary-hover';
+    }
+    if (status === 'expired') {
+        return 'border-gym-danger/40 bg-gym-danger/15 text-gym-danger';
+    }
+    return 'border-gym-border bg-gym-muted text-gym-subtle';
+}
+
+export default function MemberDashboard({ subscription }: MemberDashboardProps) {
     const { auth } = usePage<SharedProps>().props;
-    const [activeSection, setActiveSection] = useState('overview');
-    const current = memberNavItems.find((item) => item.id === activeSection) ?? memberNavItems[0];
 
     return (
         <DashboardLayout
@@ -115,8 +136,7 @@ export default function MemberDashboard() {
             portalLabel="Member Portal"
             homeHref="/dashboard"
             navItems={memberNavItems}
-            activeSection={activeSection}
-            onSelectSection={setActiveSection}
+            activeSection="overview"
         >
             <section className="rounded-2xl border border-gym-border bg-gym-surface p-6 shadow-lg shadow-black/25">
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -125,50 +145,133 @@ export default function MemberDashboard() {
                         <h2 className="mt-1 font-display text-3xl font-bold tracking-wide text-gym-ink uppercase">
                             {auth.user?.name ?? 'Gym Member'}
                         </h2>
-                        <p className="mt-1 text-sm text-gym-subtle">{current.description}</p>
+                        <p className="mt-1 text-sm text-gym-subtle">
+                            Review your current plan status or explore membership and 1-on-1 coaching packages.
+                        </p>
                     </div>
-                    <span className="inline-flex w-fit items-center gap-2 rounded-full border border-gym-accent/40 bg-gym-accent/15 px-3.5 py-1.5 text-xs font-semibold tracking-wide text-gym-accent uppercase">
-                        <span className="size-2 rounded-full bg-gym-accent" aria-hidden="true" />
-                        Member Access Active
-                    </span>
+                    <Link
+                        href="/packages"
+                        className="inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-gym-primary px-5 py-2.5 text-sm font-bold tracking-wide text-gym-on-primary shadow-md shadow-gym-primary/20 transition-colors duration-150 hover:bg-gym-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gym-primary motion-reduce:transition-none"
+                    >
+                        Browse Packages
+                    </Link>
                 </div>
             </section>
 
-            <section aria-label="Member portal modules" className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
-                {memberNavItems.map((item) => {
-                    const isSelected = item.id === activeSection;
-                    return (
-                        <button
-                            key={item.id}
-                            type="button"
-                            onClick={() => setActiveSection(item.id)}
-                            className={`group flex cursor-pointer flex-col items-start rounded-xl border p-5 text-left transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gym-primary motion-reduce:transition-none ${
-                                isSelected
-                                    ? 'border-gym-primary bg-gym-card shadow-md shadow-black/20'
-                                    : 'border-gym-border bg-gym-surface hover:border-gym-primary/50 hover:bg-gym-card/80'
-                            }`}
+            <section
+                aria-label="Current subscription"
+                className="mt-6 rounded-2xl border border-gym-border bg-gym-surface p-6 shadow-lg shadow-black/25"
+            >
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                        <p className="text-xs font-semibold tracking-widest text-gym-subtle uppercase">
+                            Current Subscription
+                        </p>
+                        <h3 className="mt-1 font-display text-2xl font-bold tracking-wide text-gym-ink uppercase">
+                            {subscription ? subscription.package_name : 'No Subscription Yet'}
+                        </h3>
+                    </div>
+
+                    <span
+                        className={`inline-flex w-fit items-center gap-2 rounded-full border px-3.5 py-1 text-xs font-semibold tracking-wide uppercase ${statusBadgeStyle(
+                            subscription?.status ?? 'none',
+                        )}`}
+                    >
+                        {subscription ? subscription.status : 'none'}
+                    </span>
+                </div>
+
+                {subscription ? (
+                    <dl className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                        <div className="rounded-xl border border-gym-border bg-gym-card/70 p-4">
+                            <dt className="text-xs font-semibold tracking-wider text-gym-subtle uppercase">
+                                Plan Type
+                            </dt>
+                            <dd className="mt-1.5 font-display text-2xl font-bold tracking-wide text-gym-ink uppercase">
+                                {subscription.package_type}
+                            </dd>
+                        </div>
+                        <div className="rounded-xl border border-gym-border bg-gym-card/70 p-4">
+                            <dt className="text-xs font-semibold tracking-wider text-gym-subtle uppercase">
+                                Price & Duration
+                            </dt>
+                            <dd className="mt-1.5 font-display text-2xl font-bold tabular-nums text-gym-ink">
+                                {formatPrice(subscription.price_cents)}
+                                <span className="ml-1.5 font-sans text-xs font-medium text-gym-subtle">
+                                    / {subscription.duration_days} days
+                                </span>
+                            </dd>
+                        </div>
+                        <div className="rounded-xl border border-gym-border bg-gym-card/70 p-4">
+                            <dt className="text-xs font-semibold tracking-wider text-gym-subtle uppercase">Started</dt>
+                            <dd className="mt-1.5 text-base font-semibold text-gym-ink">
+                                {subscription.starts_at ? formatDate(subscription.starts_at) : 'Awaiting approval'}
+                            </dd>
+                        </div>
+                        <div className="rounded-xl border border-gym-border bg-gym-card/70 p-4">
+                            <dt className="text-xs font-semibold tracking-wider text-gym-subtle uppercase">Expires</dt>
+                            <dd className="mt-1.5 text-base font-semibold text-gym-ink">
+                                {subscription.ends_at ? formatDate(subscription.ends_at) : 'Pending activation'}
+                            </dd>
+                        </div>
+                    </dl>
+                ) : (
+                    <div className="mt-5 flex flex-col items-start justify-between gap-4 rounded-xl border border-dashed border-gym-border bg-gym-canvas/40 p-5 sm:flex-row sm:items-center">
+                        <p className="text-sm text-gym-subtle">
+                            You have not availed a membership or coaching package yet. Choose a plan to get started.
+                        </p>
+                        <Link
+                            href="/packages"
+                            className="inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-gym-primary/60 bg-gym-primary/15 px-4 py-2 text-sm font-semibold text-gym-primary-hover transition-colors duration-150 hover:bg-gym-primary hover:text-gym-on-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gym-primary motion-reduce:transition-none"
                         >
-                            <div className="flex w-full items-center justify-between gap-3">
-                                <span
-                                    className={`flex size-10 items-center justify-center rounded-lg ${
-                                        isSelected
-                                            ? 'bg-gym-primary text-gym-on-primary'
-                                            : 'bg-gym-muted text-gym-primary'
-                                    }`}
+                            View Available Plans
+                        </Link>
+                    </div>
+                )}
+            </section>
+
+            <section aria-label="Member portal modules" className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+                {memberNavItems
+                    .filter((item) => item.id !== 'overview')
+                    .map((item) => {
+                        const cardContent = (
+                            <>
+                                <div className="flex w-full items-center justify-between gap-3">
+                                    <span className="flex size-10 items-center justify-center rounded-lg bg-gym-muted text-gym-primary">
+                                        {item.icon}
+                                    </span>
+                                    <span className="rounded-full bg-gym-canvas/70 px-2.5 py-1 text-[11px] font-semibold tracking-wide text-gym-subtle uppercase">
+                                        {item.href ? 'Available' : 'Coming Soon'}
+                                    </span>
+                                </div>
+                                <h3 className="mt-4 font-display text-2xl font-bold tracking-wide text-gym-ink uppercase">
+                                    {item.label}
+                                </h3>
+                                <p className="mt-1.5 text-sm leading-relaxed text-gym-subtle">{item.description}</p>
+                            </>
+                        );
+
+                        if (item.href) {
+                            return (
+                                <Link
+                                    key={item.id}
+                                    href={item.href}
+                                    className="flex cursor-pointer flex-col items-start rounded-xl border border-gym-border bg-gym-surface p-5 text-left transition-colors duration-150 hover:border-gym-primary/60 hover:bg-gym-card/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gym-primary motion-reduce:transition-none"
                                 >
-                                    {item.icon}
-                                </span>
-                                <span className="rounded-full bg-gym-canvas/70 px-2.5 py-1 text-[11px] font-semibold tracking-wide text-gym-subtle uppercase">
-                                    {isSelected ? 'Selected' : 'Module Shell'}
-                                </span>
+                                    {cardContent}
+                                </Link>
+                            );
+                        }
+
+                        return (
+                            <div
+                                key={item.id}
+                                className="flex flex-col items-start rounded-xl border border-gym-border bg-gym-surface/70 p-5 opacity-85"
+                            >
+                                {cardContent}
                             </div>
-                            <h3 className="mt-4 font-display text-2xl font-bold tracking-wide text-gym-ink uppercase">
-                                {item.label}
-                            </h3>
-                            <p className="mt-1.5 text-sm leading-relaxed text-gym-subtle">{item.description}</p>
-                        </button>
-                    );
-                })}
+                        );
+                    })}
             </section>
         </DashboardLayout>
     );
