@@ -1,20 +1,17 @@
-import { Link, usePage } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
+import type { CSSProperties } from 'react';
 
+import MagneticButton from '@/components/MagneticButton';
+import { handleSpotlightLeave, handleSpotlightMove } from '@/components/spotlight';
 import DashboardLayout from '@/layouts/DashboardLayout';
-import {
-    type DashboardNavItem,
-    type MemberSubscriptionSummary,
-    type SharedProps,
-    formatDate,
-    formatPrice,
-} from '@/types/auth';
+import { type DashboardNavItem, type MemberSubscriptionSummary, formatDate, formatPrice } from '@/types/auth';
 
 export const memberNavItems: DashboardNavItem[] = [
     {
         id: 'overview',
         label: 'Overview',
         href: '/dashboard',
-        description: 'Track your active membership window, upcoming coaching sessions, and recent activity.',
+        description: 'View your active plan and gym shortcuts.',
         icon: (
             <svg
                 viewBox="0 0 24 24"
@@ -37,7 +34,7 @@ export const memberNavItems: DashboardNavItem[] = [
         id: 'store',
         label: 'Store / Cart',
         href: '/store',
-        description: 'Browse gym merch and supplements, manage your cart, and place pickup orders.',
+        description: 'Shop gym apparel and supplements for front-desk pickup.',
         icon: (
             <svg
                 viewBox="0 0 24 24"
@@ -59,7 +56,7 @@ export const memberNavItems: DashboardNavItem[] = [
         id: 'orders',
         label: 'My Orders',
         href: '/orders',
-        description: 'Track your merch and supplement pickup orders from pending to front-desk pickup.',
+        description: 'Check payment and pickup status on your orders.',
         icon: (
             <svg
                 viewBox="0 0 24 24"
@@ -82,7 +79,7 @@ export const memberNavItems: DashboardNavItem[] = [
         id: 'packages',
         label: 'Packages',
         href: '/packages',
-        description: 'Compare membership tiers and coaching packages and submit subscription requests.',
+        description: 'Compare memberships and 1-on-1 coaching plans.',
         icon: (
             <svg
                 viewBox="0 0 24 24"
@@ -104,7 +101,7 @@ export const memberNavItems: DashboardNavItem[] = [
         id: 'attendance',
         label: 'QR Attendance',
         href: '/attendance/scan',
-        description: 'Scan the daily front-desk QR code to check in and review your attendance history.',
+        description: 'Scan the daily front-desk QR code to check in.',
         icon: (
             <svg
                 viewBox="0 0 24 24"
@@ -137,140 +134,197 @@ interface MemberDashboardProps {
     subscription: MemberSubscriptionSummary | null;
 }
 
-function statusBadgeStyle(status: string): string {
+interface CardAccentTheme {
+    accentRgb: string;
+    iconClass: string;
+    arrowClass: string;
+}
+
+const CARD_ACCENTS: Record<string, CardAccentTheme> = {
+    attendance: {
+        accentRgb: '249 115 22',
+        iconClass:
+            'border-obsidian-orange/30 bg-obsidian-orange/12 text-obsidian-orange-light group-hover:border-obsidian-orange/60 group-hover:bg-obsidian-orange/20',
+        arrowClass:
+            'group-hover:border-obsidian-orange/50 group-hover:bg-obsidian-orange/12 group-hover:text-obsidian-orange-light',
+    },
+    packages: {
+        accentRgb: '16 185 129',
+        iconClass:
+            'border-emerald-400/30 bg-emerald-400/12 text-emerald-300 group-hover:border-emerald-400/60 group-hover:bg-emerald-400/20',
+        arrowClass: 'group-hover:border-emerald-400/50 group-hover:bg-emerald-400/12 group-hover:text-emerald-300',
+    },
+    store: {
+        accentRgb: '245 158 11',
+        iconClass:
+            'border-amber-400/30 bg-amber-400/12 text-amber-300 group-hover:border-amber-400/60 group-hover:bg-amber-400/20',
+        arrowClass: 'group-hover:border-amber-400/50 group-hover:bg-amber-400/12 group-hover:text-amber-300',
+    },
+    orders: {
+        accentRgb: '56 189 248',
+        iconClass:
+            'border-sky-400/30 bg-sky-400/12 text-sky-300 group-hover:border-sky-400/60 group-hover:bg-sky-400/20',
+        arrowClass: 'group-hover:border-sky-400/50 group-hover:bg-sky-400/12 group-hover:text-sky-300',
+    },
+};
+
+function getStatusBadge(status: string): { pillClass: string; dotClass: string; label: string } {
     if (status === 'active') {
-        return 'border-gym-accent/40 bg-gym-accent/15 text-gym-accent';
+        return {
+            pillClass: 'border-emerald-400/35 bg-emerald-400/12 text-emerald-300',
+            dotClass: 'bg-emerald-400',
+            label: 'Active',
+        };
     }
     if (status === 'pending') {
-        return 'border-gym-primary/40 bg-gym-primary/15 text-gym-primary-hover';
+        return {
+            pillClass: 'border-amber-400/35 bg-amber-400/12 text-amber-300',
+            dotClass: 'status-dot-pulse bg-amber-400',
+            label: 'Pending',
+        };
     }
     if (status === 'expired') {
-        return 'border-gym-danger/40 bg-gym-danger/15 text-gym-danger';
+        return {
+            pillClass: 'border-rose-400/35 bg-rose-400/12 text-rose-300',
+            dotClass: 'bg-rose-400',
+            label: 'Expired',
+        };
     }
-    return 'border-gym-border bg-gym-muted text-gym-subtle';
+    return {
+        pillClass: 'border-white/15 bg-white/[0.05] text-zinc-300',
+        dotClass: 'bg-zinc-400',
+        label: 'No Plan',
+    };
 }
 
 export default function MemberDashboard({ subscription }: MemberDashboardProps) {
-    const { auth } = usePage<SharedProps>().props;
+    const statusBadge = getStatusBadge(subscription?.status ?? 'none');
 
     return (
-        <DashboardLayout
-            title="Member Dashboard"
-            portalLabel="Member Portal"
-            homeHref="/dashboard"
-            navItems={memberNavItems}
-            activeSection="overview"
-        >
-            <section className="rounded-2xl border border-gym-border bg-gym-surface p-6 shadow-lg shadow-black/25">
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                    <div>
-                        <p className="text-xs font-semibold tracking-widest text-gym-primary uppercase">Welcome back</p>
-                        <h2 className="mt-1 font-display text-3xl font-bold tracking-wide text-gym-ink uppercase">
-                            {auth.user?.name ?? 'Gym Member'}
-                        </h2>
-                        <p className="mt-1 text-sm text-gym-subtle">
-                            Review your current plan status or explore membership and 1-on-1 coaching packages.
-                        </p>
-                    </div>
-                    <Link
-                        href="/packages"
-                        className="inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-gym-primary px-5 py-2.5 text-sm font-bold tracking-wide text-gym-on-primary shadow-md shadow-gym-primary/20 transition-colors duration-150 hover:bg-gym-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gym-primary motion-reduce:transition-none"
-                    >
-                        Browse Packages
-                    </Link>
-                </div>
-            </section>
-
+        <DashboardLayout title="Overview" homeHref="/dashboard" navItems={memberNavItems} activeSection="overview">
             <section
                 aria-label="Current subscription"
-                className="mt-6 rounded-2xl border border-gym-border bg-gym-surface p-6 shadow-lg shadow-black/25"
+                className="obsidian-subscription-card rounded-2xl border border-obsidian-orange/30 bg-zinc-900/95 p-6 sm:p-8"
             >
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
                     <div>
-                        <p className="text-xs font-semibold tracking-widest text-gym-subtle uppercase">
-                            Current Subscription
-                        </p>
-                        <h3 className="mt-1 font-display text-2xl font-bold tracking-wide text-gym-ink uppercase">
-                            {subscription ? subscription.package_name : 'No Subscription Yet'}
-                        </h3>
+                        <div className="flex flex-wrap items-center gap-3">
+                            <p className="text-xs font-semibold tracking-[0.2em] text-obsidian-orange-light uppercase">
+                                Current Subscription
+                            </p>
+                            <span
+                                className={`inline-flex items-center gap-2 rounded-full border px-3 py-0.5 text-xs font-semibold tracking-wide uppercase ${statusBadge.pillClass}`}
+                            >
+                                <span
+                                    aria-hidden="true"
+                                    className={`size-2 shrink-0 rounded-full ${statusBadge.dotClass}`}
+                                />
+                                <span>{statusBadge.label}</span>
+                            </span>
+                        </div>
+
+                        <h2 className="mt-2.5 font-display text-3xl font-bold tracking-wide text-white uppercase sm:text-4xl">
+                            {subscription ? subscription.package_name : 'No Active Plan'}
+                        </h2>
+
+                        {subscription ? (
+                            <p className="mt-2 flex items-baseline gap-2">
+                                <span className="font-display text-4xl font-bold tabular-nums text-obsidian-orange-light sm:text-5xl">
+                                    {formatPrice(subscription.price_cents)}
+                                </span>
+                                <span className="text-sm font-medium text-obsidian-muted">
+                                    / {subscription.duration_days} days
+                                </span>
+                            </p>
+                        ) : (
+                            <p className="mt-2 max-w-xl text-sm leading-relaxed text-obsidian-subtle">
+                                Pick a membership or 1-on-1 coaching plan to unlock floor access and daily QR check-in.
+                            </p>
+                        )}
                     </div>
 
-                    <span
-                        className={`inline-flex w-fit items-center gap-2 rounded-full border px-3.5 py-1 text-xs font-semibold tracking-wide uppercase ${statusBadgeStyle(
-                            subscription?.status ?? 'none',
-                        )}`}
-                    >
-                        {subscription ? subscription.status : 'none'}
-                    </span>
+                    <MagneticButton maxOffset={4} className="shrink-0">
+                        <Link
+                            href="/packages"
+                            className="inline-flex min-h-11 w-full cursor-pointer items-center justify-center rounded-xl bg-obsidian-orange px-5 py-2.5 text-sm font-bold tracking-wide text-obsidian shadow-lg shadow-obsidian-orange/25 transition-[background-color,box-shadow] duration-200 hover:bg-obsidian-orange-light hover:shadow-[0_0_24px_rgba(249,115,22,0.45)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:w-auto motion-reduce:transition-none"
+                        >
+                            Browse Packages
+                        </Link>
+                    </MagneticButton>
                 </div>
 
-                {subscription ? (
-                    <dl className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                        <div className="rounded-xl border border-gym-border bg-gym-card/70 p-4">
-                            <dt className="text-xs font-semibold tracking-wider text-gym-subtle uppercase">
+                {subscription && (
+                    <dl className="mt-6 grid grid-cols-1 gap-3.5 border-t border-white/10 pt-6 sm:grid-cols-3">
+                        <div className="rounded-xl border border-white/10 bg-zinc-950/75 px-4 py-3.5">
+                            <dt className="text-xs font-semibold tracking-wider text-obsidian-muted uppercase">
                                 Plan Type
                             </dt>
-                            <dd className="mt-1.5 font-display text-2xl font-bold tracking-wide text-gym-ink uppercase">
+                            <dd className="mt-1 font-display text-2xl font-bold tracking-wide text-white uppercase">
                                 {subscription.package_type}
                             </dd>
                         </div>
-                        <div className="rounded-xl border border-gym-border bg-gym-card/70 p-4">
-                            <dt className="text-xs font-semibold tracking-wider text-gym-subtle uppercase">
-                                Price & Duration
+                        <div className="rounded-xl border border-white/10 bg-zinc-950/75 px-4 py-3.5">
+                            <dt className="text-xs font-semibold tracking-wider text-obsidian-muted uppercase">
+                                Started
                             </dt>
-                            <dd className="mt-1.5 font-display text-2xl font-bold tabular-nums text-gym-ink">
-                                {formatPrice(subscription.price_cents)}
-                                <span className="ml-1.5 font-sans text-xs font-medium text-gym-subtle">
-                                    / {subscription.duration_days} days
-                                </span>
-                            </dd>
-                        </div>
-                        <div className="rounded-xl border border-gym-border bg-gym-card/70 p-4">
-                            <dt className="text-xs font-semibold tracking-wider text-gym-subtle uppercase">Started</dt>
-                            <dd className="mt-1.5 text-base font-semibold text-gym-ink">
+                            <dd className="mt-1 text-base font-semibold text-obsidian-ink">
                                 {subscription.starts_at ? formatDate(subscription.starts_at) : 'Awaiting approval'}
                             </dd>
                         </div>
-                        <div className="rounded-xl border border-gym-border bg-gym-card/70 p-4">
-                            <dt className="text-xs font-semibold tracking-wider text-gym-subtle uppercase">Expires</dt>
-                            <dd className="mt-1.5 text-base font-semibold text-gym-ink">
+                        <div className="rounded-xl border border-white/10 bg-zinc-950/75 px-4 py-3.5">
+                            <dt className="text-xs font-semibold tracking-wider text-obsidian-muted uppercase">
+                                Expires
+                            </dt>
+                            <dd className="mt-1 text-base font-semibold text-obsidian-ink">
                                 {subscription.ends_at ? formatDate(subscription.ends_at) : 'Pending activation'}
                             </dd>
                         </div>
                     </dl>
-                ) : (
-                    <div className="mt-5 flex flex-col items-start justify-between gap-4 rounded-xl border border-dashed border-gym-border bg-gym-canvas/40 p-5 sm:flex-row sm:items-center">
-                        <p className="text-sm text-gym-subtle">
-                            You have not availed a membership or coaching package yet. Choose a plan to get started.
-                        </p>
-                        <Link
-                            href="/packages"
-                            className="inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-gym-primary/60 bg-gym-primary/15 px-4 py-2 text-sm font-semibold text-gym-primary-hover transition-colors duration-150 hover:bg-gym-primary hover:text-gym-on-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gym-primary motion-reduce:transition-none"
-                        >
-                            View Available Plans
-                        </Link>
-                    </div>
                 )}
             </section>
 
-            <section aria-label="Member portal modules" className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <section aria-label="Quick actions" className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2">
                 {memberNavItems
                     .filter((item) => item.id !== 'overview')
                     .map((item) => {
+                        const accent = CARD_ACCENTS[item.id] ?? CARD_ACCENTS.attendance;
+                        const cardStyle = { '--card-accent': accent.accentRgb } as CSSProperties;
+
                         const cardContent = (
                             <>
-                                <div className="flex w-full items-center justify-between gap-3">
-                                    <span className="flex size-10 items-center justify-center rounded-lg bg-gym-muted text-gym-primary">
+                                <div className="flex min-w-0 items-start gap-4">
+                                    <span
+                                        className={`flex size-12 shrink-0 items-center justify-center rounded-xl border transition-colors duration-200 motion-reduce:transition-none ${accent.iconClass}`}
+                                    >
                                         {item.icon}
                                     </span>
-                                    <span className="rounded-full bg-gym-canvas/70 px-2.5 py-1 text-[11px] font-semibold tracking-wide text-gym-subtle uppercase">
-                                        {item.href ? 'Available' : 'Coming Soon'}
-                                    </span>
+                                    <div className="min-w-0">
+                                        <h3 className="font-display text-2xl font-bold tracking-wide text-white uppercase">
+                                            {item.label}
+                                        </h3>
+                                        <p className="mt-1 text-sm leading-snug text-obsidian-muted">
+                                            {item.description}
+                                        </p>
+                                    </div>
                                 </div>
-                                <h3 className="mt-4 font-display text-2xl font-bold tracking-wide text-gym-ink uppercase">
-                                    {item.label}
-                                </h3>
-                                <p className="mt-1.5 text-sm leading-relaxed text-gym-subtle">{item.description}</p>
+
+                                <span
+                                    aria-hidden="true"
+                                    className={`inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.03] text-zinc-400 transition-[color,border-color,background-color,transform] duration-200 group-hover:translate-x-1 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0 ${accent.arrowClass}`}
+                                >
+                                    <svg
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        strokeWidth="2"
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                        className="size-4"
+                                    >
+                                        <path d="M5 12h14" />
+                                        <path d="m12 5 7 7-7 7" />
+                                    </svg>
+                                </span>
                             </>
                         );
 
@@ -279,7 +333,11 @@ export default function MemberDashboard({ subscription }: MemberDashboardProps) 
                                 <Link
                                     key={item.id}
                                     href={item.href}
-                                    className="flex cursor-pointer flex-col items-start rounded-xl border border-gym-border bg-gym-surface p-5 text-left transition-colors duration-150 hover:border-gym-primary/60 hover:bg-gym-card/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gym-primary motion-reduce:transition-none"
+                                    style={cardStyle}
+                                    onPointerMove={handleSpotlightMove}
+                                    onPointerLeave={handleSpotlightLeave}
+                                    onPointerCancel={handleSpotlightLeave}
+                                    className="obsidian-action-card group flex cursor-pointer items-center justify-between gap-5 rounded-2xl border border-white/12 bg-gradient-to-b from-zinc-900/95 to-zinc-950/90 p-5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-obsidian-orange sm:p-6"
                                 >
                                     {cardContent}
                                 </Link>
@@ -289,7 +347,7 @@ export default function MemberDashboard({ subscription }: MemberDashboardProps) 
                         return (
                             <div
                                 key={item.id}
-                                className="flex flex-col items-start rounded-xl border border-gym-border bg-gym-surface/70 p-5 opacity-85"
+                                className="obsidian-portal-card flex items-center justify-between gap-5 rounded-2xl border border-white/10 bg-zinc-900/70 p-5 opacity-80 sm:p-6"
                             >
                                 {cardContent}
                             </div>

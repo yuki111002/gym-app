@@ -1,5 +1,6 @@
 import { Form, Link } from '@inertiajs/react';
 
+import MagneticButton from '@/components/MagneticButton';
 import DashboardLayout from '@/layouts/DashboardLayout';
 import { memberNavItems } from '@/pages/Dashboard/Member';
 import { type CartLineItem, formatPrice } from '@/types/auth';
@@ -11,62 +12,63 @@ interface StoreCartProps {
 
 export default function StoreCart({ items, total_cents }: StoreCartProps) {
     return (
-        <DashboardLayout
-            title="Shopping Cart"
-            portalLabel="Member Portal"
-            homeHref="/dashboard"
-            navItems={memberNavItems}
-            activeSection="store"
-        >
-            <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                    <p className="text-xs font-semibold tracking-widest text-gym-primary uppercase">
-                        Pay at Front Desk
-                    </p>
-                    <h2 className="mt-1 font-display text-3xl font-bold tracking-wide text-gym-ink uppercase">
-                        Your Pickup Cart
-                    </h2>
-                </div>
-                <Link
-                    href="/store"
-                    className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg border border-gym-border bg-gym-card px-4 py-2 text-sm font-semibold text-gym-ink hover:border-gym-primary/60"
-                >
-                    Continue Shopping
-                </Link>
-            </div>
-
-            {items.length === 0 ? (
-                <section className="mt-6 rounded-2xl border border-dashed border-gym-border bg-gym-surface p-10 text-center">
-                    <p className="font-display text-2xl font-bold tracking-wide text-gym-ink uppercase">
-                        Your Cart Is Empty
-                    </p>
-                    <p className="mt-1 text-sm text-gym-subtle">
-                        Add merch or supplements from the storefront to place a front-desk pickup order.
-                    </p>
+        <DashboardLayout title="Shopping Cart" homeHref="/dashboard" navItems={memberNavItems} activeSection="store">
+            <section className="obsidian-portal-card rounded-2xl border border-white/15 bg-zinc-900/90 p-6">
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                    <div>
+                        <p className="text-xs font-semibold tracking-[0.2em] text-obsidian-orange-light uppercase">
+                            Pay at Front Desk
+                        </p>
+                        <h2 className="mt-1 font-display text-3xl font-bold tracking-wide text-obsidian-ink uppercase">
+                            Your Pickup Cart
+                        </h2>
+                        <p className="mt-1 text-sm text-obsidian-muted">
+                            Adjust quantities before reserving your items for front-desk pickup.
+                        </p>
+                    </div>
                     <Link
                         href="/store"
-                        className="mt-5 inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg bg-gym-primary px-5 py-2.5 text-sm font-bold text-gym-on-primary hover:bg-gym-primary-hover"
+                        className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] px-4 py-2 text-sm font-semibold text-zinc-200 transition-colors duration-150 hover:border-white/20 hover:bg-white/[0.08] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-obsidian-orange motion-reduce:transition-none"
                     >
-                        Browse Storefront
+                        Continue Shopping
                     </Link>
+                </div>
+            </section>
+
+            {items.length === 0 ? (
+                <section className="obsidian-portal-card mt-6 rounded-2xl border border-dashed border-white/15 bg-zinc-900/80 p-10 text-center">
+                    <p className="font-display text-2xl font-bold tracking-wide text-obsidian-ink uppercase">
+                        Your Cart Is Empty
+                    </p>
+                    <p className="mt-1.5 text-sm text-obsidian-muted">
+                        Add merch or supplements from the storefront to place a front-desk pickup order.
+                    </p>
+                    <MagneticButton className="mt-5" maxOffset={4}>
+                        <Link
+                            href="/store"
+                            className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl bg-obsidian-orange px-5 py-2.5 text-sm font-bold tracking-wide text-obsidian shadow-lg shadow-obsidian-orange/25 transition-[background-color,box-shadow] duration-200 hover:bg-obsidian-orange-light hover:shadow-[0_0_24px_rgba(249,115,22,0.45)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white motion-reduce:transition-none"
+                        >
+                            Browse Storefront
+                        </Link>
+                    </MagneticButton>
                 </section>
             ) : (
                 <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
-                    <section className="flex flex-col gap-3 lg:col-span-8">
+                    <section aria-label="Cart items" className="flex flex-col gap-3.5 lg:col-span-8">
                         {items.map((item) => (
                             <article
                                 key={item.product_id}
-                                className="flex flex-col justify-between gap-4 rounded-2xl border border-gym-border bg-gym-surface p-5 sm:flex-row sm:items-center"
+                                className="obsidian-portal-card flex flex-col justify-between gap-4 rounded-2xl border border-white/15 bg-zinc-900/90 p-5 sm:flex-row sm:items-center"
                             >
                                 <div className="min-w-0">
-                                    <p className="text-xs font-semibold tracking-wider text-gym-primary uppercase">
+                                    <p className="text-xs font-semibold tracking-[0.16em] text-obsidian-orange-light uppercase">
                                         {item.category}
                                     </p>
-                                    <h3 className="mt-0.5 font-display text-2xl font-bold tracking-wide text-gym-ink uppercase">
+                                    <h3 className="mt-0.5 font-display text-2xl font-bold tracking-wide text-obsidian-ink uppercase">
                                         {item.name}
                                     </h3>
-                                    {item.variant && <p className="text-xs text-gym-subtle">{item.variant}</p>}
-                                    <p className="mt-1.5 text-sm tabular-nums text-gym-subtle">
+                                    {item.variant && <p className="text-xs text-obsidian-muted">{item.variant}</p>}
+                                    <p className="mt-1.5 text-sm tabular-nums text-obsidian-subtle">
                                         {formatPrice(item.unit_price_cents)} each · {item.stock} available
                                     </p>
                                 </div>
@@ -81,7 +83,7 @@ export default function StoreCart({ items, total_cents }: StoreCartProps) {
                                                         type="submit"
                                                         disabled={processing}
                                                         aria-label={`Decrease quantity for ${item.name}`}
-                                                        className="inline-flex size-10 cursor-pointer items-center justify-center rounded-lg border border-gym-border bg-gym-card font-bold text-gym-ink hover:border-gym-primary/60 disabled:opacity-50"
+                                                        className="inline-flex size-11 cursor-pointer items-center justify-center rounded-xl border border-white/10 bg-zinc-950/80 font-bold text-white transition-colors duration-150 hover:border-obsidian-orange/60 hover:bg-white/[0.06] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-obsidian-orange disabled:opacity-45"
                                                     >
                                                         −
                                                     </button>
@@ -89,7 +91,7 @@ export default function StoreCart({ items, total_cents }: StoreCartProps) {
                                             )}
                                         </Form>
 
-                                        <span className="min-w-8 text-center text-sm font-bold tabular-nums text-gym-ink">
+                                        <span className="min-w-8 text-center text-sm font-bold tabular-nums text-white">
                                             {item.quantity}
                                         </span>
 
@@ -101,7 +103,7 @@ export default function StoreCart({ items, total_cents }: StoreCartProps) {
                                                         type="submit"
                                                         disabled={processing || item.quantity >= item.stock}
                                                         aria-label={`Increase quantity for ${item.name}`}
-                                                        className="inline-flex size-10 cursor-pointer items-center justify-center rounded-lg border border-gym-border bg-gym-card font-bold text-gym-ink hover:border-gym-primary/60 disabled:cursor-not-allowed disabled:opacity-50"
+                                                        className="inline-flex size-11 cursor-pointer items-center justify-center rounded-xl border border-white/10 bg-zinc-950/80 font-bold text-white transition-colors duration-150 hover:border-obsidian-orange/60 hover:bg-white/[0.06] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-obsidian-orange disabled:cursor-not-allowed disabled:opacity-45"
                                                     >
                                                         +
                                                     </button>
@@ -110,7 +112,7 @@ export default function StoreCart({ items, total_cents }: StoreCartProps) {
                                         </Form>
                                     </div>
 
-                                    <p className="min-w-20 text-right font-display text-2xl font-bold tabular-nums text-gym-ink">
+                                    <p className="min-w-20 text-right font-display text-2xl font-bold tabular-nums text-obsidian-ink">
                                         {formatPrice(item.line_total_cents)}
                                     </p>
 
@@ -119,7 +121,7 @@ export default function StoreCart({ items, total_cents }: StoreCartProps) {
                                             <button
                                                 type="submit"
                                                 disabled={processing}
-                                                className="min-h-10 cursor-pointer rounded-lg border border-gym-border bg-gym-canvas px-3 py-1.5 text-xs font-semibold text-gym-subtle hover:border-gym-danger/60 hover:text-gym-danger disabled:opacity-50"
+                                                className="min-h-11 cursor-pointer rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-2 text-xs font-semibold text-obsidian-muted transition-colors duration-150 hover:border-gym-danger/50 hover:bg-gym-danger/10 hover:text-gym-danger focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-obsidian-orange disabled:opacity-45"
                                             >
                                                 Remove
                                             </button>
@@ -130,15 +132,17 @@ export default function StoreCart({ items, total_cents }: StoreCartProps) {
                         ))}
                     </section>
 
-                    <aside className="h-fit rounded-2xl border border-gym-border bg-gym-surface p-6 shadow-lg shadow-black/25 lg:col-span-4">
-                        <p className="text-xs font-semibold tracking-widest text-gym-subtle uppercase">Order Summary</p>
-                        <div className="mt-4 flex items-baseline justify-between border-b border-gym-border pb-4">
-                            <span className="text-sm text-gym-subtle">Total due at desk</span>
-                            <span className="font-display text-4xl font-bold tabular-nums text-gym-primary">
+                    <aside className="obsidian-portal-card h-fit rounded-2xl border border-white/15 bg-zinc-900/90 p-6 lg:col-span-4">
+                        <p className="text-xs font-semibold tracking-[0.2em] text-obsidian-muted uppercase">
+                            Order Summary
+                        </p>
+                        <div className="mt-4 flex items-baseline justify-between border-b border-white/10 pb-4">
+                            <span className="text-sm text-obsidian-subtle">Total due at desk</span>
+                            <span className="font-display text-4xl font-bold tabular-nums text-obsidian-orange-light">
                                 {formatPrice(total_cents)}
                             </span>
                         </div>
-                        <p className="mt-4 text-xs leading-relaxed text-gym-subtle">
+                        <p className="mt-4 text-xs leading-relaxed text-obsidian-muted">
                             No online card payment required. Placing your order reserves stock immediately under pending
                             status until you pay and pick up at reception.
                         </p>
@@ -151,13 +155,15 @@ export default function StoreCart({ items, total_cents }: StoreCartProps) {
                                             {errors.cart}
                                         </p>
                                     )}
-                                    <button
-                                        type="submit"
-                                        disabled={processing}
-                                        className="min-h-12 w-full cursor-pointer rounded-lg bg-gym-primary px-5 py-3 text-base font-bold tracking-wide text-gym-on-primary shadow-md shadow-gym-primary/20 transition-colors duration-150 hover:bg-gym-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gym-primary disabled:cursor-not-allowed disabled:opacity-60"
-                                    >
-                                        {processing ? 'Placing order...' : 'Place Pickup Order'}
-                                    </button>
+                                    <MagneticButton className="w-full" maxOffset={4}>
+                                        <button
+                                            type="submit"
+                                            disabled={processing}
+                                            className="min-h-12 w-full cursor-pointer rounded-xl bg-obsidian-orange px-5 py-3 text-base font-bold tracking-wide text-obsidian shadow-lg shadow-obsidian-orange/25 transition-[background-color,box-shadow] duration-200 hover:bg-obsidian-orange-light hover:shadow-[0_0_24px_rgba(249,115,22,0.45)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none"
+                                        >
+                                            {processing ? 'Placing order...' : 'Place Pickup Order'}
+                                        </button>
+                                    </MagneticButton>
                                 </>
                             )}
                         </Form>
