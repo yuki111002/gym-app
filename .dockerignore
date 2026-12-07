@@ -1,0 +1,34 @@
+# Build outputs & dependencies
+target/
+node_modules/
+public/build/
+public/hot
+bootstrap/ssr/
+.vite/
+
+# Secrets & local environment
+.env
+.env.*
+
+# Version control, local tooling & non-runtime directories
+.git/
+.gitignore
+.gitattributes
+.github/
+.agents/
+.cargo/
+tests/
+scripts/
+*.md
+
+# Runtime storage contents
+storage/app/*
+storage/logs/*
+
+# IDE & OS artifacts
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
