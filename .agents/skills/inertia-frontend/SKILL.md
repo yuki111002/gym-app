@@ -37,11 +37,6 @@ Put reusable components in `resources/js/components/`, layouts in `resources/js/
 - If SSR is enabled, keep initial server and client renders identical—pass timestamps, locale, or random values from Rust props, or initialize browser-only state inside `useEffect`.
 - If frontend changes aren't appearing or you hit a Vite manifest error, run `npm run build` (or ensure `npm run dev` is running).
 
-## Verification Commands
+## Verification
 
-```sh
-npm run types:check   # TypeScript typecheck (tsc --noEmit)
-npm run check         # Vite Plus lint/format check
-npm run build         # Production frontend build
-npm run build:ssr     # Production client + SSR build
-```
+Run `npm run verify` as the sole verification gate before finishing a task. Do not run `cargo` commands manually unless Rust files were modified.

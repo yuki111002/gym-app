@@ -68,12 +68,10 @@ Read `<docs>/upgrade.md` in full. Always read it *after* bumping `Cargo.toml` an
 
 ## 5. Verify the Application
 
-Run formatting, Clippy, tests, and a quick CLI smoke check:
+Run `npm run verify` as the sole verification gate before finishing a task, plus a quick CLI smoke check (`cargo run -- route:list`) when Rust files or `Cargo.toml` changed. When iterating on Rust files, use `cargo check --tests` and targeted `cargo test <module>` during the loop, and rely on `npm run verify` for the final gate.
 
 ```sh
-cargo fmt
-cargo clippy --all-targets
-cargo test
+npm run verify
 cargo run -- route:list
 ```
 
@@ -85,4 +83,4 @@ Report clearly to the user:
 - The version upgraded from and to (`vX.Y.Z` → `vA.B.C`).
 - Each upgrade item that applied to this application and which files were updated.
 - Any behavioral/default changes worth reviewing in `.env` or production config.
-- Verification results (`cargo clippy`, `cargo test`).
+- Verification results (`npm run verify`).

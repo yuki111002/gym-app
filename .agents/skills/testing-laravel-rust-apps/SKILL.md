@@ -141,7 +141,10 @@ Use `app.travel(25.hours())`, `app.travel_to(...)`, `app.freeze_time()`, or `app
 
 ## Running Tests
 
+When iterating on Rust files, use `cargo check --tests` and targeted `cargo test <module>` during the loop, and rely on `npm run verify` for the final gate. Do not run `cargo` commands manually unless Rust files were modified.
+
 ```sh
-cargo test
+cargo check --tests
 cargo test users_can_create_a_post
+npm run verify
 ```
