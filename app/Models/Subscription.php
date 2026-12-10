@@ -39,6 +39,15 @@ class Subscription extends Model
         return $this->belongsTo(ServicePackage::class);
     }
 
+    public static function hasActiveForUser(int $userId): bool
+    {
+        return static::query()
+            ->where('user_id', $userId)
+            ->where('status', 'active')
+            ->where('ends_at', '>', now())
+            ->exists();
+    }
+
     /**
      * @return array<string, mixed>|null
      */

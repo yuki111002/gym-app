@@ -57,10 +57,41 @@ class OrderController extends Controller
     public function store(CheckoutOrderRequest $request, CartService $cart): RedirectResponse
     {
         $validated = $request->validated();
+        $usingExplicitItems = ! empty($validated['items']);
+        $cartEntries = $cart->read($request->session());
+        $orderedProductIds = [];
 
-        $rawEntries = ! empty($validated['items'])
-            ? $validated['items']
-            : $cart->read($request->session());
+        if ($usingExplicitItems) {
+            $rawEntries = $validated['items'];
+        } else {
+            $selectedIds = array_values(array_unique(array_map('intval', $validated['selected_product_ids'] ?? [])));
+            if ($selectedIds === []) {
+                throw ValidationException::withMessages([
+                    'selected_product_ids' => 'Please select at least one item to order.',
+                ]);
+            }
+
+            $cartByProductId = [];
+            foreach ($cartEntries as $entry) {
+                $pid = (int) $entry['product_id'];
+                $cartByProductId[$pid] = ($cartByProductId[$pid] ?? 0) + (int) $entry['quantity'];
+            }
+
+            $rawEntries = [];
+            foreach ($selectedIds as $selectedId) {
+                if (! isset($cartByProductId[$selectedId])) {
+                    throw ValidationException::withMessages([
+                        'selected_product_ids' => 'One or more selected items are no longer in your cart.',
+                    ]);
+                }
+                $rawEntries[] = [
+                    'product_id' => $selectedId,
+                    'quantity' => $cartByProductId[$selectedId],
+                ];
+            }
+
+            $orderedProductIds = $selectedIds;
+        }
 
         if ($rawEntries === []) {
             throw ValidationException::withMessages(['cart' => 'Your cart is empty.']);
@@ -149,7 +180,15 @@ class OrderController extends Controller
             ));
         });
 
-        $cart->clear($request->session());
+        if ($usingExplicitItems) {
+            $cart->clear($request->session());
+        } else {
+            $remaining = array_values(array_filter(
+                $cartEntries,
+                static fn (array $entry): bool => ! in_array((int) $entry['product_id'], $orderedProductIds, true),
+            ));
+            $cart->write($request->session(), $remaining);
+        }
 
         return redirect('/orders')->with('status', 'Order placed! Pay at the front desk to complete pickup.');
     }

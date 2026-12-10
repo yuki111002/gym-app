@@ -200,7 +200,9 @@ class StoreAndOrdersTest extends TestCase
                 ->where('total_cents', 9300)
             );
 
-        $this->post('/orders')->assertRedirect('/orders');
+        $this->post('/orders', [
+            'selected_product_ids' => [$tee->id, $creatine->id],
+        ])->assertRedirect('/orders');
 
         $order = Order::where('user_id', $member->id)->first();
         $this->assertNotNull($order);
@@ -226,6 +228,101 @@ class StoreAndOrdersTest extends TestCase
                 ->where('orders.0.total_cents', 9300)
                 ->where('orders.0.status', 'pending')
             );
+    }
+
+    public function test_selective_cart_checkout_orders_only_selected_items_and_keeps_unselected_in_cart(): void
+    {
+        $member = User::factory()->create(['password' => 'password']);
+
+        $productA = Product::create([
+            'name' => 'Gym Bro Oversized Pump Tee',
+            'category' => 'merch',
+            'price_cents' => 85000,
+            'stock' => 10,
+            'variant' => 'Black / L',
+            'is_active' => true,
+        ]);
+
+        $productB = Product::create([
+            'name' => 'Heavy-Duty Lifting Straps',
+            'category' => 'merch',
+            'price_cents' => 45000,
+            'stock' => 8,
+            'variant' => 'One Size',
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($member)
+            ->post('/cart/items', ['product_id' => $productA->id, 'quantity' => 2])
+            ->assertRedirect();
+
+        $this->actingAs($member)
+            ->post('/cart/items', ['product_id' => $productB->id, 'quantity' => 1])
+            ->assertRedirect();
+
+        $this->actingAs($member)
+            ->post('/orders', ['selected_product_ids' => [$productA->id]])
+            ->assertRedirect('/orders');
+
+        $order = Order::where('user_id', $member->id)->first();
+        $this->assertNotNull($order);
+        $this->assertSame(170000, $order->total_cents);
+
+        $orderItems = OrderItem::where('order_id', $order->id)->get();
+        $this->assertCount(1, $orderItems);
+        $this->assertSame($productA->id, $orderItems->first()->product_id);
+        $this->assertSame(2, $orderItems->first()->quantity);
+
+        $this->assertSame(8, $productA->fresh()->stock);
+        $this->assertSame(8, $productB->fresh()->stock);
+
+        $this->actingAs($member)
+            ->get('/cart')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Store/Cart')
+                ->where('cart_count', 1)
+                ->has('items', 1)
+                ->where('items.0.product_id', $productB->id)
+                ->where('total_cents', 45000)
+            );
+    }
+
+    public function test_checkout_rejects_empty_or_non_cart_selected_product_ids(): void
+    {
+        $member = User::factory()->create();
+
+        $inCart = Product::create([
+            'name' => 'Creatine Monohydrate 300g',
+            'category' => 'supplement',
+            'price_cents' => 95000,
+            'stock' => 10,
+            'is_active' => true,
+        ]);
+
+        $notInCart = Product::create([
+            'name' => 'Whey Protein Isolate',
+            'category' => 'supplement',
+            'price_cents' => 245000,
+            'stock' => 5,
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($member)
+            ->post('/cart/items', ['product_id' => $inCart->id, 'quantity' => 1])
+            ->assertRedirect();
+
+        $this->actingAs($member)
+            ->post('/orders', ['selected_product_ids' => []])
+            ->assertSessionHasErrors('selected_product_ids');
+
+        $this->actingAs($member)
+            ->post('/orders', ['selected_product_ids' => [$notInCart->id]])
+            ->assertSessionHasErrors('selected_product_ids');
+
+        $this->assertSame(0, Order::where('user_id', $member->id)->count());
+        $this->assertSame(10, $inCart->fresh()->stock);
+        $this->assertSame(5, $notInCart->fresh()->stock);
     }
 
     public function test_checkout_rejects_out_of_stock_quantities_and_rolls_back_atomically(): void

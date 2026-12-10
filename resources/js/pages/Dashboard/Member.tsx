@@ -8,7 +8,6 @@ import {
     type MemberAttendanceSummary,
     type MemberRecentOrderItem,
     type MemberSubscriptionSummary,
-    type ProductItem,
     formatDate,
 } from '@/types/auth';
 
@@ -137,9 +136,9 @@ export const memberNavItems: DashboardNavItem[] = [
 
 interface MemberDashboardProps {
     subscription: MemberSubscriptionSummary | null;
-    attendance_summary: MemberAttendanceSummary;
+    has_active_membership: boolean;
+    attendance_summary: MemberAttendanceSummary | null;
     recent_orders: MemberRecentOrderItem[];
-    featured_products: ProductItem[];
 }
 
 function getStatusMeta(status: string | undefined): { label: string; dotClass: string; textClass: string } {
@@ -174,24 +173,27 @@ function buildLast30UtcDates(): string[] {
 
 export default function MemberDashboard({
     subscription,
+    has_active_membership,
     attendance_summary,
     recent_orders,
-    featured_products,
 }: MemberDashboardProps) {
     const [confirmingCancel, setConfirmingCancel] = useState(false);
 
     const statusMeta = getStatusMeta(subscription?.status);
-    const attendedSet = new Set(attendance_summary.recent_dates);
-    const rollingDays = buildLast30UtcDates();
+    const showAttendance = has_active_membership && attendance_summary !== null;
+    const attendedSet = new Set(attendance_summary?.recent_dates ?? []);
+    const rollingDays = showAttendance ? buildLast30UtcDates() : [];
 
     return (
         <DashboardLayout title="Overview" homeHref="/dashboard" navItems={memberNavItems} activeSection="overview">
             <div className="space-y-6">
-                {/* Top Row: Floor Pass (7 cols) + Attendance Ledger (5 cols) */}
-                <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+                {/* Top Row: full-width Membership Pass when inactive/pending, or 7/5 split with Floor Attendance when active */}
+                <div className={showAttendance ? 'grid grid-cols-1 gap-5 lg:grid-cols-12' : ''}>
                     <section
                         aria-label="Membership status"
-                        className="relative flex flex-col justify-between rounded-xl border border-[#ededed]/[0.08] bg-[#19191b] p-6 lg:col-span-7"
+                        className={`relative flex flex-col justify-between rounded-xl border border-[#ededed]/[0.08] bg-[#19191b] p-6 ${
+                            showAttendance ? 'lg:col-span-7' : ''
+                        }`}
                     >
                         <span aria-hidden="true" className="absolute inset-y-6 left-0 w-0.5 rounded-r bg-[#f97316]" />
 
@@ -263,7 +265,7 @@ export default function MemberDashboard({
                                     <h2 className="text-2xl font-medium tracking-[-0.02em] text-[#ededed]">
                                         No active gym pass
                                     </h2>
-                                    <p className="mt-2 max-w-lg text-sm leading-relaxed text-[#a1a1a6]">
+                                    <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#a1a1a6]">
                                         Pick a 30-day floor pass, 3-month block, or 1-on-1 coaching package. Pay in
                                         person at reception to activate daily QR check-in.
                                     </p>
@@ -321,241 +323,182 @@ export default function MemberDashboard({
                             </div>
 
                             {subscription?.status === 'pending' && (
-                                <span className="text-xs text-[#85858b]">Pay at reception to activate</span>
+                                <span className="text-xs text-[#85858b]">
+                                    Pay at reception to unlock QR floor attendance
+                                </span>
                             )}
                         </div>
                     </section>
 
-                    <section
-                        aria-label="Floor attendance"
-                        className="flex flex-col justify-between rounded-xl border border-[#ededed]/[0.08] bg-[#19191b] p-6 lg:col-span-5"
-                    >
-                        <div>
-                            <div className="flex items-center justify-between gap-2">
-                                <span className="text-xs font-normal text-[#85858b]">Floor attendance</span>
-                                <span
-                                    className={`inline-flex items-center gap-1.5 text-xs font-medium ${
-                                        attendance_summary.checked_in_today ? 'text-[#4cc38a]' : 'text-[#85858b]'
-                                    }`}
-                                >
+                    {showAttendance && attendance_summary && (
+                        <section
+                            aria-label="Floor attendance"
+                            className="flex flex-col justify-between rounded-xl border border-[#ededed]/[0.08] bg-[#19191b] p-6 lg:col-span-5"
+                        >
+                            <div>
+                                <div className="flex items-center justify-between gap-2">
+                                    <span className="text-xs font-normal text-[#85858b]">Floor attendance</span>
                                     <span
-                                        aria-hidden="true"
-                                        className={`size-1.5 rounded-full ${
-                                            attendance_summary.checked_in_today ? 'bg-[#4cc38a]' : 'bg-[#85858b]'
+                                        className={`inline-flex items-center gap-1.5 text-xs font-medium ${
+                                            attendance_summary.checked_in_today ? 'text-[#4cc38a]' : 'text-[#85858b]'
                                         }`}
-                                    />
-                                    <span>
-                                        {attendance_summary.checked_in_today ? 'Checked in today' : 'Not scanned today'}
+                                    >
+                                        <span
+                                            aria-hidden="true"
+                                            className={`size-1.5 rounded-full ${
+                                                attendance_summary.checked_in_today ? 'bg-[#4cc38a]' : 'bg-[#85858b]'
+                                            }`}
+                                        />
+                                        <span>
+                                            {attendance_summary.checked_in_today
+                                                ? 'Checked in today'
+                                                : 'Not scanned today'}
+                                        </span>
                                     </span>
-                                </span>
+                                </div>
+
+                                <div className="mt-4 flex items-baseline justify-between gap-4">
+                                    <div>
+                                        <p className="font-mono text-3xl font-medium tracking-[-0.02em] tabular-nums text-[#ededed]">
+                                            {attendance_summary.month_count}
+                                        </p>
+                                        <p className="mt-1 text-xs text-[#a1a1a6]">
+                                            Valid check-ins in the last 30 days
+                                        </p>
+                                    </div>
+                                    <div className="text-right">
+                                        <p className="font-mono text-lg font-medium tabular-nums text-[#a1a1a6]">
+                                            {attendance_summary.total_count}
+                                        </p>
+                                        <p className="text-xs text-[#85858b]">All time</p>
+                                    </div>
+                                </div>
+
+                                <div className="mt-5">
+                                    <div
+                                        role="img"
+                                        aria-label={`${attendance_summary.month_count} check-ins across the last 30 days`}
+                                        className="grid grid-cols-15 gap-1 sm:grid-cols-30"
+                                    >
+                                        {rollingDays.map((dayIso) => {
+                                            const attended = attendedSet.has(dayIso);
+                                            return (
+                                                <span
+                                                    key={dayIso}
+                                                    title={`${dayIso}: ${attended ? 'Checked in' : 'No visit'}`}
+                                                    className={`h-5 rounded-[3px] ${
+                                                        attended ? 'bg-[#f97316]' : 'bg-[#232325]'
+                                                    }`}
+                                                />
+                                            );
+                                        })}
+                                    </div>
+                                    <div className="mt-2 flex items-center justify-between font-mono text-[11px] text-[#85858b]">
+                                        <span>30d ago</span>
+                                        <span>
+                                            {attendance_summary.last_checked_in_at
+                                                ? `Last visit ${formatDate(attendance_summary.last_checked_in_at)}`
+                                                : 'Today'}
+                                        </span>
+                                    </div>
+                                </div>
                             </div>
 
-                            <div className="mt-4 flex items-baseline justify-between gap-4">
-                                <div>
-                                    <p className="font-mono text-3xl font-medium tracking-[-0.02em] tabular-nums text-[#ededed]">
-                                        {attendance_summary.month_count}
-                                    </p>
-                                    <p className="mt-1 text-xs text-[#a1a1a6]">Valid check-ins in the last 30 days</p>
-                                </div>
-                                <div className="text-right">
-                                    <p className="font-mono text-lg font-medium tabular-nums text-[#a1a1a6]">
-                                        {attendance_summary.total_count}
-                                    </p>
-                                    <p className="text-xs text-[#85858b]">All time</p>
-                                </div>
-                            </div>
-
-                            {/* 30-day cadence strip built from real AttendanceLog dates */}
-                            <div className="mt-5">
-                                <div
-                                    role="img"
-                                    aria-label={`${attendance_summary.month_count} check-ins across the last 30 days`}
-                                    className="grid grid-cols-15 gap-1 sm:grid-cols-30"
+                            <div className="mt-6 flex items-center justify-between gap-3 border-t border-[#ededed]/[0.08] pt-5">
+                                <span className="text-xs text-[#85858b]">Daily rotating UTC desk code</span>
+                                <Link
+                                    href="/attendance/scan"
+                                    prefetch
+                                    cacheFor="30s"
+                                    className="inline-flex h-9 shrink-0 items-center justify-center rounded-lg border border-[#ededed]/[0.1] bg-[#232325] px-4 text-sm font-medium text-[#ededed] transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[#ededed]/[0.2] hover:bg-[#2c2c2f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f97316]"
                                 >
-                                    {rollingDays.map((dayIso) => {
-                                        const attended = attendedSet.has(dayIso);
-                                        return (
-                                            <span
-                                                key={dayIso}
-                                                title={`${dayIso}: ${attended ? 'Checked in' : 'No visit'}`}
-                                                className={`h-5 rounded-[3px] ${
-                                                    attended ? 'bg-[#f97316]' : 'bg-[#232325]'
-                                                }`}
-                                            />
-                                        );
-                                    })}
-                                </div>
-                                <div className="mt-2 flex items-center justify-between font-mono text-[11px] text-[#85858b]">
-                                    <span>30d ago</span>
-                                    <span>
-                                        {attendance_summary.last_checked_in_at
-                                            ? `Last visit ${formatDate(attendance_summary.last_checked_in_at)}`
-                                            : 'Today'}
-                                    </span>
-                                </div>
+                                    Scan QR
+                                </Link>
                             </div>
-                        </div>
+                        </section>
+                    )}
+                </div>
 
-                        <div className="mt-6 flex items-center justify-between gap-3 border-t border-[#ededed]/[0.08] pt-5">
-                            <span className="text-xs text-[#85858b]">Daily rotating UTC desk code</span>
+                {/* Full-width Recent Pickup Orders */}
+                <section
+                    aria-label="Recent pickup orders"
+                    className="rounded-xl border border-[#ededed]/[0.08] bg-[#19191b] p-6"
+                >
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <h2 className="text-base font-medium text-[#ededed]">Recent pickup orders</h2>
+                            <p className="mt-0.5 text-xs text-[#85858b]">
+                                Front-desk apparel and supplement reservations
+                            </p>
+                        </div>
+                        <div className="flex items-center gap-4">
                             <Link
-                                href="/attendance/scan"
+                                href="/store"
                                 prefetch
                                 cacheFor="30s"
-                                className="inline-flex h-9 shrink-0 items-center justify-center rounded-lg border border-[#ededed]/[0.1] bg-[#232325] px-4 text-sm font-medium text-[#ededed] transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[#ededed]/[0.2] hover:bg-[#2c2c2f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f97316]"
+                                className="text-xs font-medium text-[#a1a1a6] transition-colors duration-150 hover:text-[#ededed] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f97316]"
                             >
-                                Scan QR
+                                Browse products
+                            </Link>
+                            <Link
+                                href="/orders"
+                                prefetch
+                                cacheFor="30s"
+                                className="text-xs font-medium text-[#a1a1a6] transition-colors duration-150 hover:text-[#ededed] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f97316]"
+                            >
+                                Order history
                             </Link>
                         </div>
-                    </section>
-                </div>
+                    </div>
 
-                {/* Bottom Row: Recent Pickup Orders (6 cols) + Front-Desk Gear Pickup (6 cols) */}
-                <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-                    <section
-                        aria-label="Recent pickup orders"
-                        className="flex flex-col justify-between rounded-xl border border-[#ededed]/[0.08] bg-[#19191b] p-6 lg:col-span-6"
-                    >
-                        <div>
-                            <div className="flex items-center justify-between gap-3">
-                                <div>
-                                    <h2 className="text-base font-medium text-[#ededed]">Recent pickup orders</h2>
-                                    <p className="mt-0.5 text-xs text-[#85858b]">
-                                        Front-desk gear and supplement reservations
-                                    </p>
-                                </div>
-                                <Link
-                                    href="/orders"
-                                    prefetch
-                                    cacheFor="30s"
-                                    className="text-xs font-medium text-[#a1a1a6] transition-colors duration-150 hover:text-[#ededed] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f97316]"
-                                >
-                                    Order history
-                                </Link>
-                            </div>
-
-                            {recent_orders.length === 0 ? (
-                                <div className="mt-5 rounded-lg border border-dashed border-[#ededed]/[0.08] bg-[#141415] px-4 py-8 text-center">
-                                    <p className="text-sm font-medium text-[#ededed]">No pickup orders yet</p>
-                                    <p className="mt-1 text-xs text-[#85858b]">
-                                        Reserve merch or supplements online and settle at the front desk
-                                    </p>
-                                </div>
-                            ) : (
-                                <ul className="mt-4 divide-y divide-[#ededed]/[0.08]">
-                                    {recent_orders.map((order) => {
-                                        const meta = getOrderStatusMeta(order.status);
-                                        return (
-                                            <li
-                                                key={order.id}
-                                                className="flex items-center justify-between gap-4 py-3 first:pt-1 last:pb-0"
-                                            >
-                                                <div className="min-w-0">
-                                                    <div className="flex items-center gap-2">
-                                                        <span className="font-mono text-sm font-medium tabular-nums text-[#ededed]">
-                                                            #{order.id}
-                                                        </span>
-                                                        <span className="text-xs text-[#85858b]">
-                                                            {order.item_count}{' '}
-                                                            {order.item_count === 1 ? 'item' : 'items'}
-                                                        </span>
-                                                    </div>
-                                                    <p className="mt-0.5 font-mono text-xs tabular-nums text-[#85858b]">
-                                                        {formatDate(order.created_at)}
-                                                    </p>
-                                                </div>
-
-                                                <div className="flex shrink-0 items-center gap-4">
-                                                    <span className="inline-flex items-center gap-1.5 text-xs text-[#a1a1a6]">
-                                                        <span
-                                                            aria-hidden="true"
-                                                            className={`size-1.5 rounded-full ${meta.dotClass}`}
-                                                        />
-                                                        <span>{meta.label}</span>
-                                                    </span>
-                                                    <span className="min-w-20 text-right font-mono text-sm font-medium tabular-nums text-[#ededed]">
-                                                        {formatPhp(order.total_cents)}
-                                                    </span>
-                                                </div>
-                                            </li>
-                                        );
-                                    })}
-                                </ul>
-                            )}
+                    {recent_orders.length === 0 ? (
+                        <div className="mt-5 rounded-lg border border-dashed border-[#ededed]/[0.08] bg-[#141415] px-4 py-8 text-center">
+                            <p className="text-sm font-medium text-[#ededed]">No pickup orders yet</p>
+                            <p className="mt-1 text-xs text-[#85858b]">
+                                Reserve merch or supplements online and settle at the front desk
+                            </p>
                         </div>
-                    </section>
+                    ) : (
+                        <ul className="mt-4 divide-y divide-[#ededed]/[0.08]">
+                            {recent_orders.map((order) => {
+                                const meta = getOrderStatusMeta(order.status);
+                                return (
+                                    <li
+                                        key={order.id}
+                                        className="flex items-center justify-between gap-4 py-3 first:pt-1 last:pb-0"
+                                    >
+                                        <div className="min-w-0">
+                                            <div className="flex items-center gap-2">
+                                                <span className="font-mono text-sm font-medium tabular-nums text-[#ededed]">
+                                                    #{order.id}
+                                                </span>
+                                                <span className="text-xs text-[#85858b]">
+                                                    {order.item_count} {order.item_count === 1 ? 'item' : 'items'}
+                                                </span>
+                                            </div>
+                                            <p className="mt-0.5 font-mono text-xs tabular-nums text-[#85858b]">
+                                                {formatDate(order.created_at)}
+                                            </p>
+                                        </div>
 
-                    <section
-                        aria-label="Front-desk gear pickup"
-                        className="flex flex-col justify-between rounded-xl border border-[#ededed]/[0.08] bg-[#19191b] p-6 lg:col-span-6"
-                    >
-                        <div>
-                            <div className="flex items-center justify-between gap-3">
-                                <div>
-                                    <h2 className="text-base font-medium text-[#ededed]">Front-desk gear pickup</h2>
-                                    <p className="mt-0.5 text-xs text-[#85858b]">In stock at reception today</p>
-                                </div>
-                                <Link
-                                    href="/store"
-                                    prefetch
-                                    cacheFor="30s"
-                                    className="text-xs font-medium text-[#a1a1a6] transition-colors duration-150 hover:text-[#ededed] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f97316]"
-                                >
-                                    All products
-                                </Link>
-                            </div>
-
-                            {featured_products.length === 0 ? (
-                                <div className="mt-5 rounded-lg border border-dashed border-[#ededed]/[0.08] bg-[#141415] px-4 py-8 text-center">
-                                    <p className="text-sm text-[#a1a1a6]">No products currently stocked</p>
-                                </div>
-                            ) : (
-                                <ul className="mt-4 divide-y divide-[#ededed]/[0.08]">
-                                    {featured_products.map((product) => (
-                                        <li
-                                            key={product.id}
-                                            className="flex items-center justify-between gap-3 py-3 first:pt-1 last:pb-0"
-                                        >
-                                            <Link
-                                                href="/store"
-                                                prefetch
-                                                cacheFor="30s"
-                                                className="group flex min-w-0 flex-1 items-center gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f97316]"
-                                            >
-                                                <img
-                                                    src={
-                                                        product.image_url ?? '/images/products/oversized-pump-tee.webp'
-                                                    }
-                                                    alt={product.name}
-                                                    width={80}
-                                                    height={60}
-                                                    loading="lazy"
-                                                    decoding="async"
-                                                    className="h-12 w-16 shrink-0 rounded-md border border-[#ededed]/[0.08] bg-[#141415] object-cover"
+                                        <div className="flex shrink-0 items-center gap-4">
+                                            <span className="inline-flex items-center gap-1.5 text-xs text-[#a1a1a6]">
+                                                <span
+                                                    aria-hidden="true"
+                                                    className={`size-1.5 rounded-full ${meta.dotClass}`}
                                                 />
-                                                <div className="min-w-0">
-                                                    <p className="truncate text-sm font-medium text-[#ededed] transition-colors duration-150 group-hover:text-[#f97316]">
-                                                        {product.name}
-                                                    </p>
-                                                    <p className="mt-0.5 truncate text-xs text-[#85858b]">
-                                                        {product.variant ?? product.category} ·{' '}
-                                                        <span className="font-mono tabular-nums">
-                                                            {product.stock} left
-                                                        </span>
-                                                    </p>
-                                                </div>
-                                            </Link>
-
-                                            <span className="shrink-0 font-mono text-sm font-medium tabular-nums text-[#ededed]">
-                                                {formatPhp(product.price_cents)}
+                                                <span>{meta.label}</span>
                                             </span>
-                                        </li>
-                                    ))}
-                                </ul>
-                            )}
-                        </div>
-                    </section>
-                </div>
+                                            <span className="min-w-24 text-right font-mono text-sm font-medium tabular-nums text-[#ededed]">
+                                                {formatPhp(order.total_cents)}
+                                            </span>
+                                        </div>
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                    )}
+                </section>
             </div>
         </DashboardLayout>
     );

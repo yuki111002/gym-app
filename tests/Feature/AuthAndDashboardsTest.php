@@ -6,6 +6,8 @@ use App\Models\AttendanceLog;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
+use App\Models\ServicePackage;
+use App\Models\Subscription;
 use App\Models\User;
 use Illuminate\Cookie\CookieValuePrefix;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -76,15 +78,10 @@ class AuthAndDashboardsTest extends TestCase
                 ->where('auth.user.email', $member->email)
                 ->where('auth.user.role', 'member')
                 ->where('cart_count', 0)
-                ->has('attendance_summary', fn (Assert $att) => $att
-                    ->where('month_count', 0)
-                    ->where('total_count', 0)
-                    ->where('checked_in_today', false)
-                    ->where('last_checked_in_at', null)
-                    ->has('recent_dates', 0)
-                )
+                ->where('has_active_membership', false)
+                ->where('attendance_summary', null)
                 ->has('recent_orders', 0)
-                ->has('featured_products')
+                ->missing('featured_products')
                 ->missing('auth.user.password')
                 ->missing('auth.user.remember_token')
                 ->missing('auth.user.created_at')
@@ -93,7 +90,7 @@ class AuthAndDashboardsTest extends TestCase
             );
     }
 
-    public function test_member_dashboard_returns_real_attendance_orders_and_featured_products(): void
+    public function test_member_dashboard_gates_attendance_summary_by_active_membership_and_returns_recent_orders(): void
     {
         $member = User::factory()->create();
         $product = Product::create([
@@ -103,6 +100,19 @@ class AuthAndDashboardsTest extends TestCase
             'stock' => 10,
             'variant' => 'Black / L',
             'is_active' => true,
+        ]);
+        $package = ServicePackage::create([
+            'name' => 'Monthly Gym Membership',
+            'package_type' => 'membership',
+            'duration_days' => 30,
+            'price_cents' => 150000,
+            'is_active' => true,
+        ]);
+
+        $pending = Subscription::create([
+            'user_id' => $member->id,
+            'service_package_id' => $package->id,
+            'status' => 'pending',
         ]);
 
         $now = now('UTC');
@@ -115,11 +125,6 @@ class AuthAndDashboardsTest extends TestCase
             'user_id' => $member->id,
             'status' => 'valid',
             'checked_in_at' => $now->copy()->subDays(2),
-        ]);
-        AttendanceLog::create([
-            'user_id' => $member->id,
-            'status' => 'denied_expired',
-            'checked_in_at' => $now->copy()->subDays(1),
         ]);
 
         $order = Order::create([
@@ -134,23 +139,40 @@ class AuthAndDashboardsTest extends TestCase
             'unit_price_cents' => 85000,
         ]);
 
+        // Pending membership -> has_active_membership is false, attendance_summary is null.
         $this->actingAs($member)
             ->get('/dashboard')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Dashboard/Member')
+                ->where('has_active_membership', false)
+                ->where('attendance_summary', null)
+                ->has('recent_orders', 1)
+                ->where('recent_orders.0.id', $order->id)
+                ->where('recent_orders.0.total_cents', 170000)
+                ->where('recent_orders.0.item_count', 2)
+                ->missing('featured_products')
+            );
+
+        // Activate membership -> has_active_membership becomes true and attendance_summary populates.
+        $pending->update([
+            'status' => 'active',
+            'starts_at' => $now->copy()->subDay(),
+            'ends_at' => $now->copy()->addDays(29),
+        ]);
+
+        $this->actingAs($member)
+            ->get('/dashboard')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Dashboard/Member')
+                ->where('has_active_membership', true)
                 ->where('attendance_summary.month_count', 2)
                 ->where('attendance_summary.total_count', 2)
                 ->where('attendance_summary.checked_in_today', true)
                 ->where('attendance_summary.last_checked_in_at', fn ($v) => is_string($v) && $v !== '')
                 ->has('attendance_summary.recent_dates', 2)
-                ->has('recent_orders', 1)
-                ->where('recent_orders.0.id', $order->id)
-                ->where('recent_orders.0.total_cents', 170000)
-                ->where('recent_orders.0.item_count', 2)
-                ->where('recent_orders.0.status', 'pending')
-                ->has('featured_products', 1)
-                ->where('featured_products.0.name', 'Gym Bro Oversized Pump Tee')
+                ->missing('featured_products')
             );
     }
 

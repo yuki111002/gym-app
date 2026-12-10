@@ -1,4 +1,5 @@
-import { Form, Head, Link, router, usePage } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
+import { useEffect, useRef, useState } from 'react';
 
 import DashboardLayout from '@/layouts/DashboardLayout';
 import { formatPhp } from '@/lib/currency';
@@ -25,12 +26,62 @@ export default function StoreIndex({ products, counts, filters }: StoreIndexProp
     const isPersonnel = user?.role === 'personnel';
     const brandName = name && name !== 'Laravel' ? name : 'GymBro';
 
+    const [mutatingProductId, setMutatingProductId] = useState<number | null>(null);
+    const [recentlyAddedId, setRecentlyAddedId] = useState<number | null>(null);
+    const [itemError, setItemError] = useState<{ productId: number; message: string } | null>(null);
+    const addedTimerRef = useRef<number | null>(null);
+
+    useEffect(() => {
+        return () => {
+            if (addedTimerRef.current !== null) {
+                window.clearTimeout(addedTimerRef.current);
+            }
+        };
+    }, []);
+
     function selectCategory(category: keyof CategoryCounts) {
         const params: Record<string, string> = {};
         if (category !== 'all') {
             params.category = category;
         }
         router.get('/store', params, { preserveState: true, replace: true });
+    }
+
+    function handleAddToCart(productId: number) {
+        if (mutatingProductId !== null) return;
+
+        setItemError(null);
+        setMutatingProductId(productId);
+
+        router.post(
+            '/cart/items',
+            { product_id: productId, quantity: 1 },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    router.flushAll();
+                    setRecentlyAddedId(productId);
+                    if (addedTimerRef.current !== null) {
+                        window.clearTimeout(addedTimerRef.current);
+                    }
+                    addedTimerRef.current = window.setTimeout(() => {
+                        setRecentlyAddedId((prev) => (prev === productId ? null : prev));
+                    }, 1600);
+                },
+                onError: (errors) => {
+                    const message =
+                        typeof errors.quantity === 'string'
+                            ? errors.quantity
+                            : typeof errors.product_id === 'string'
+                              ? errors.product_id
+                              : 'Unable to add item to cart.';
+                    setItemError({ productId, message });
+                },
+                onFinish: () => {
+                    setMutatingProductId(null);
+                },
+            },
+        );
     }
 
     const storeBody = (
@@ -93,6 +144,9 @@ export default function StoreIndex({ products, counts, filters }: StoreIndexProp
                     {products.map((product) => {
                         const outOfStock = product.stock <= 0;
                         const isSupplement = product.category === 'supplement';
+                        const isAddingThis = mutatingProductId === product.id;
+                        const isRecentlyAdded = recentlyAddedId === product.id;
+                        const errorForThis = itemError?.productId === product.id ? itemError.message : null;
                         const imageUrl =
                             product.image_url ??
                             (isSupplement
@@ -165,30 +219,31 @@ export default function StoreIndex({ products, counts, filters }: StoreIndexProp
                                             Sign in to add to cart
                                         </Link>
                                     ) : isMember ? (
-                                        <Form action="/cart/items" method="post">
-                                            {({ errors, processing }) => (
-                                                <>
-                                                    <input type="hidden" name="product_id" value={product.id} />
-                                                    <input type="hidden" name="quantity" value={1} />
-                                                    {errors.quantity && (
-                                                        <p role="alert" className="mb-2 text-xs text-[#e5484d]">
-                                                            {errors.quantity}
-                                                        </p>
-                                                    )}
-                                                    <button
-                                                        type="submit"
-                                                        disabled={processing || outOfStock}
-                                                        className="flex h-10 w-full cursor-pointer items-center justify-center rounded-lg bg-[#ededed] px-4 text-sm font-medium text-[#0f0f10] transition-[background-color,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-white active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f97316] disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none"
-                                                    >
-                                                        {outOfStock
-                                                            ? 'Out of stock'
-                                                            : processing
-                                                              ? 'Adding'
-                                                              : 'Add to cart'}
-                                                    </button>
-                                                </>
+                                        <div>
+                                            {errorForThis && (
+                                                <p role="alert" className="mb-2 text-xs text-[#e5484d]">
+                                                    {errorForThis}
+                                                </p>
                                             )}
-                                        </Form>
+                                            <button
+                                                type="button"
+                                                disabled={outOfStock || mutatingProductId !== null}
+                                                onClick={() => handleAddToCart(product.id)}
+                                                className={`flex h-10 w-full cursor-pointer items-center justify-center rounded-lg px-4 text-sm font-medium transition-[background-color,color,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f97316] disabled:cursor-not-allowed disabled:opacity-45 motion-reduce:transition-none ${
+                                                    isRecentlyAdded
+                                                        ? 'bg-[#4cc38a] text-[#0f0f10]'
+                                                        : 'bg-[#ededed] text-[#0f0f10] hover:bg-white'
+                                                }`}
+                                            >
+                                                {outOfStock
+                                                    ? 'Out of stock'
+                                                    : isAddingThis
+                                                      ? 'Adding...'
+                                                      : isRecentlyAdded
+                                                        ? 'Added ✓'
+                                                        : 'Add to cart'}
+                                            </button>
+                                        </div>
                                     ) : (
                                         <Link
                                             href="/personnel/inventory"

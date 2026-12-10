@@ -178,12 +178,13 @@ export default function DashboardLayout({
                                 );
 
                                 if (item.href) {
+                                    const shouldPrefetch = item.href !== '/cart';
                                     return (
                                         <Link
                                             key={item.id}
                                             href={item.href}
-                                            prefetch
-                                            cacheFor="30s"
+                                            prefetch={shouldPrefetch}
+                                            cacheFor={shouldPrefetch ? '30s' : undefined}
                                             onClick={() => setMobileMenuOpen(false)}
                                             aria-current={active ? 'page' : undefined}
                                             className={classes}
@@ -307,8 +308,6 @@ export default function DashboardLayout({
                                         </span>
                                         <Link
                                             href="/cart"
-                                            prefetch
-                                            cacheFor="30s"
                                             aria-current={isCartPage ? 'page' : undefined}
                                             aria-label={`Cart (${cartCount} ${cartCount === 1 ? 'item' : 'items'})`}
                                             className={`inline-flex h-9 shrink-0 cursor-pointer items-center gap-2 rounded-lg border px-3 text-sm font-medium transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f97316] motion-reduce:transition-none ${

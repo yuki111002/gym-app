@@ -22,12 +22,13 @@ export default function CartOrderTabs({ active }: CartOrderTabsProps) {
         >
             {tabs.map((tab) => {
                 const isCurrent = active === tab.id;
+                const shouldPrefetch = tab.href !== '/cart';
                 return (
                     <Link
                         key={tab.id}
                         href={tab.href}
-                        prefetch
-                        cacheFor="30s"
+                        prefetch={shouldPrefetch}
+                        cacheFor={shouldPrefetch ? '30s' : undefined}
                         aria-current={isCurrent ? 'page' : undefined}
                         className={`relative inline-flex h-8 shrink-0 cursor-pointer items-center gap-2 rounded-md px-3.5 text-sm whitespace-nowrap transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f97316] motion-reduce:transition-none ${
                             isCurrent

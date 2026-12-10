@@ -75,20 +75,27 @@ class AttendanceTest extends TestCase
             );
     }
 
-    public function test_expired_and_unsubscribed_members_scanning_valid_token_record_denied_expired(): void
+    public function test_unsubscribed_pending_and_expired_members_cannot_check_in_and_record_zero_logs(): void
     {
         $staff = User::factory()->personnel()->create();
         $unsubscribed = User::factory()->create();
+        $pendingMember = User::factory()->create();
         $expiredMember = User::factory()->create();
         $package = ServicePackage::create([
             'name' => 'Monthly Gym Membership',
             'package_type' => 'membership',
             'duration_days' => 30,
-            'price_cents' => 4900,
+            'price_cents' => 150000,
             'is_active' => true,
         ]);
 
         $now = now();
+        Subscription::create([
+            'user_id' => $pendingMember->id,
+            'service_package_id' => $package->id,
+            'status' => 'pending',
+        ]);
+
         Subscription::create([
             'user_id' => $expiredMember->id,
             'service_package_id' => $package->id,
@@ -99,29 +106,21 @@ class AttendanceTest extends TestCase
 
         $token = $this->fetchTodaysQrToken($staff);
 
-        $this->actingAs($unsubscribed)
-            ->post('/attendance/check-in', ['token' => $token])
-            ->assertRedirect('/attendance/scan');
+        foreach ([$unsubscribed, $pendingMember, $expiredMember] as $blockedMember) {
+            $this->actingAs($blockedMember)
+                ->get('/attendance/scan')
+                ->assertOk()
+                ->assertInertia(fn (Assert $page) => $page
+                    ->component('Attendance/Scan')
+                    ->where('has_active_membership', false)
+                );
 
-        $unsubLog = AttendanceLog::where('user_id', $unsubscribed->id)->first();
-        $this->assertNotNull($unsubLog);
-        $this->assertSame('denied_expired', $unsubLog->status);
+            $this->actingAs($blockedMember)
+                ->post('/attendance/check-in', ['token' => $token])
+                ->assertSessionHasErrors('token');
 
-        $this->actingAs($unsubscribed)
-            ->get('/attendance/scan')
-            ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page
-                ->component('Attendance/Scan')
-                ->hasFlash('check_in_status', 'denied_expired')
-            );
-
-        $this->actingAs($expiredMember)
-            ->post('/attendance/check-in', ['token' => $token])
-            ->assertRedirect('/attendance/scan');
-
-        $expiredLog = AttendanceLog::where('user_id', $expiredMember->id)->first();
-        $this->assertNotNull($expiredLog);
-        $this->assertSame('denied_expired', $expiredLog->status);
+            $this->assertSame(0, AttendanceLog::where('user_id', $blockedMember->id)->count());
+        }
     }
 
     public function test_invalid_or_previous_day_token_is_rejected_without_logging(): void

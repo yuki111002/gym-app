@@ -25,17 +25,22 @@ class AttendanceController extends Controller
             return redirect('/personnel/attendance');
         }
 
-        $logs = AttendanceLog::query()
-            ->select(['id', 'user_id', 'status', 'checked_in_at'])
-            ->where('user_id', $user->id)
-            ->orderByDesc('checked_in_at')
-            ->orderByDesc('id')
-            ->limit(20)
-            ->get();
+        $hasActiveMembership = Subscription::hasActiveForUser($user->id);
+
+        $logs = $hasActiveMembership
+            ? AttendanceLog::query()
+                ->select(['id', 'user_id', 'status', 'checked_in_at'])
+                ->where('user_id', $user->id)
+                ->orderByDesc('checked_in_at')
+                ->orderByDesc('id')
+                ->limit(20)
+                ->get()
+            : [];
 
         return Inertia::render('Attendance/Scan', [
             'logs' => $logs,
             'subscription' => Subscription::latestSummaryForUser($user->id),
+            'has_active_membership' => $hasActiveMembership,
         ]);
     }
 
@@ -49,34 +54,23 @@ class AttendanceController extends Controller
 
         $userId = $request->user()->id;
 
-        [$status, $message] = DB::transaction(function () use ($userId): array {
-            $now = now();
-            $hasActiveSubscription = Subscription::query()
-                ->where('user_id', $userId)
-                ->where('status', 'active')
-                ->where('ends_at', '>', $now)
-                ->exists();
-
-            if ($hasActiveSubscription) {
-                $status = 'valid';
-                $message = 'Check-in confirmed! Enjoy your workout.';
-            } else {
-                $status = 'denied_expired';
-                $message = 'Check-in denied: no active membership found. Please avail or renew a package.';
+        DB::transaction(function () use ($userId): void {
+            if (! Subscription::hasActiveForUser($userId)) {
+                throw ValidationException::withMessages([
+                    'token' => 'An active membership is required for QR check-in. Wait for front-desk approval or select a package.',
+                ]);
             }
 
             AttendanceLog::create([
                 'user_id' => $userId,
-                'status' => $status,
-                'checked_in_at' => $now,
+                'status' => 'valid',
+                'checked_in_at' => now(),
             ]);
-
-            return [$status, $message];
         });
 
         Inertia::flash([
-            'check_in_status' => $status,
-            'check_in_message' => $message,
+            'check_in_status' => 'valid',
+            'check_in_message' => 'Check-in confirmed. Enjoy your workout.',
         ]);
 
         return redirect('/attendance/scan');

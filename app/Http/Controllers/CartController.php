@@ -64,7 +64,9 @@ class CartController extends Controller
     {
         $validated = $request->validated();
 
-        $product = Product::findOrFail($validated['product_id']);
+        $product = Product::query()
+            ->select(['id', 'name', 'price_cents', 'stock', 'is_active'])
+            ->findOrFail($validated['product_id']);
 
         if (! $product->is_active) {
             throw ValidationException::withMessages([
