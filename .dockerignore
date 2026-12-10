@@ -17,13 +17,17 @@ bootstrap/ssr/
 .github/
 .agents/
 .cargo/
+.vercel/
 tests/
 scripts/
+coverage/
+playwright-report/
+test-results/
 *.md
 
-# Runtime storage contents
-storage/app/*
-storage/logs/*
+# Runtime storage & local logs
+storage/
+*.log
 
 # IDE & OS artifacts
 .vscode/
