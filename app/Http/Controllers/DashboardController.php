@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Subscription;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,8 +19,6 @@ class DashboardController extends Controller
             return redirect('/personnel/dashboard');
         }
 
-        return Inertia::render('Dashboard/Member', [
-            'subscription' => Subscription::latestSummaryForUser($user->id),
-        ]);
+        return Inertia::render('Dashboard/Member');
     }
 }

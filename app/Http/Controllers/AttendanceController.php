@@ -26,6 +26,7 @@ class AttendanceController extends Controller
         }
 
         $logs = AttendanceLog::query()
+            ->select(['id', 'user_id', 'status', 'checked_in_at'])
             ->where('user_id', $user->id)
             ->orderByDesc('checked_in_at')
             ->orderByDesc('id')

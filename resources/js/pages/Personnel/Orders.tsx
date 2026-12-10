@@ -149,7 +149,7 @@ export default function PersonnelOrders({ orders, counts, filters }: PersonnelOr
                             No Orders Found
                         </p>
                         <p className="mt-1 text-sm text-gym-subtle">
-                            Member storefront pickup orders will appear here for front-desk fulfillment.
+                            Member product pickup orders will appear here for front-desk fulfillment.
                         </p>
                     </div>
                 ) : (

@@ -22,6 +22,7 @@ class PackageController extends Controller
         }
 
         $packages = ServicePackage::query()
+            ->select(['id', 'name', 'package_type', 'description', 'duration_days', 'price_cents', 'is_active'])
             ->where('is_active', true)
             ->orderBy('package_type')
             ->orderBy('price_cents')

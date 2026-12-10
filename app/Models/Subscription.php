@@ -45,25 +45,33 @@ class Subscription extends Model
     public static function latestSummaryForUser(int $userId): ?array
     {
         $subscription = static::query()
-            ->with('servicePackage')
-            ->where('user_id', $userId)
-            ->orderByDesc('created_at')
-            ->orderByDesc('id')
+            ->leftJoin('service_packages', 'service_packages.id', '=', 'subscriptions.service_package_id')
+            ->where('subscriptions.user_id', $userId)
+            ->orderByDesc('subscriptions.created_at')
+            ->orderByDesc('subscriptions.id')
+            ->select([
+                'subscriptions.id',
+                'subscriptions.status',
+                'subscriptions.starts_at',
+                'subscriptions.ends_at',
+                'service_packages.name as package_name',
+                'service_packages.package_type',
+                'service_packages.duration_days',
+                'service_packages.price_cents',
+            ])
             ->first();
 
         if (! $subscription) {
             return null;
         }
 
-        $package = $subscription->servicePackage;
-
         return [
             'id' => $subscription->id,
             'status' => $subscription->status,
-            'package_name' => $package?->name ?? 'Package',
-            'package_type' => $package?->package_type ?? 'membership',
-            'duration_days' => $package?->duration_days ?? 0,
-            'price_cents' => $package?->price_cents ?? 0,
+            'package_name' => $subscription->package_name ?? 'Package',
+            'package_type' => $subscription->package_type ?? 'membership',
+            'duration_days' => (int) ($subscription->duration_days ?? 0),
+            'price_cents' => (int) ($subscription->price_cents ?? 0),
             'starts_at' => $subscription->starts_at?->toISOString(),
             'ends_at' => $subscription->ends_at?->toISOString(),
         ];

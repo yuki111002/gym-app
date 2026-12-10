@@ -29,8 +29,12 @@ export default function DashboardLayout({
     onSelectSection,
     children,
 }: DashboardLayoutProps) {
-    const { auth, name, status } = usePage<SharedProps>().props;
+    const page = usePage<SharedProps>();
+    const { auth, name, status, cart_count } = page.props;
     const user = auth.user;
+    const isMember = user?.role === 'member';
+    const cartCount = typeof cart_count === 'number' ? cart_count : 0;
+    const isCartPage = page.url.startsWith('/cart');
     const brandName = name && name !== 'Laravel' ? name : 'GymBro';
 
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -66,6 +70,7 @@ export default function DashboardLayout({
                     <div className="flex items-center justify-between border-b border-white/10 px-5 py-4.5">
                         <Link
                             href={homeHref}
+                            prefetch
                             onClick={isMobileDrawer ? () => setMobileMenuOpen(false) : undefined}
                             className="group flex min-w-0 items-center gap-3 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-obsidian-orange"
                         >
@@ -161,6 +166,7 @@ export default function DashboardLayout({
                                     <Link
                                         key={item.id}
                                         href={item.href}
+                                        prefetch
                                         onClick={() => setMobileMenuOpen(false)}
                                         aria-current={active ? 'page' : undefined}
                                         className={classes}
@@ -275,16 +281,62 @@ export default function DashboardLayout({
                         </div>
 
                         {user && (
-                            <div className="flex shrink-0 items-center gap-2.5">
-                                <span
-                                    aria-hidden="true"
-                                    className="flex size-8 items-center justify-center rounded-full border border-obsidian-orange/35 bg-obsidian-orange/15 text-xs font-bold tracking-wide text-obsidian-orange-light"
-                                >
-                                    {getUserInitials(user.name)}
-                                </span>
-                                <span className="max-w-44 truncate text-sm font-medium text-obsidian-ink">
-                                    {user.name}
-                                </span>
+                            <div className="flex shrink-0 items-center gap-3">
+                                {isMember && (
+                                    <>
+                                        <span role="status" aria-atomic="true" className="sr-only">
+                                            {cartCount} {cartCount === 1 ? 'item' : 'items'} in cart
+                                        </span>
+                                        <Link
+                                            href="/cart"
+                                            prefetch
+                                            aria-current={isCartPage ? 'page' : undefined}
+                                            aria-label={`Cart (${cartCount} ${cartCount === 1 ? 'item' : 'items'})`}
+                                            className={`inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-xl border px-3.5 py-2 text-sm font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-obsidian-orange motion-reduce:transition-none ${
+                                                isCartPage
+                                                    ? 'border-obsidian-orange/50 bg-obsidian-orange/15 text-obsidian-orange-light'
+                                                    : 'border-white/10 bg-white/[0.04] text-zinc-200 hover:border-obsidian-orange/50 hover:bg-white/[0.08] hover:text-white'
+                                            }`}
+                                        >
+                                            <svg
+                                                viewBox="0 0 24 24"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                strokeWidth="2"
+                                                strokeLinecap="round"
+                                                strokeLinejoin="round"
+                                                className="size-4 shrink-0 text-obsidian-orange-light"
+                                                aria-hidden="true"
+                                            >
+                                                <circle cx="8" cy="21" r="1" />
+                                                <circle cx="19" cy="21" r="1" />
+                                                <path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12" />
+                                            </svg>
+                                            <span className="hidden sm:inline">Cart</span>
+                                            <span
+                                                aria-hidden="true"
+                                                className={`rounded-full px-2 py-0.5 text-xs font-bold tabular-nums ${
+                                                    cartCount > 0
+                                                        ? 'bg-obsidian-orange text-obsidian'
+                                                        : 'bg-white/10 text-zinc-300'
+                                                }`}
+                                            >
+                                                {cartCount}
+                                            </span>
+                                        </Link>
+                                    </>
+                                )}
+                                <div className="flex shrink-0 items-center gap-2.5">
+                                    <span
+                                        aria-hidden="true"
+                                        className="flex size-8 items-center justify-center rounded-full border border-obsidian-orange/35 bg-obsidian-orange/15 text-xs font-bold tracking-wide text-obsidian-orange-light"
+                                    >
+                                        {getUserInitials(user.name)}
+                                    </span>
+                                    <span className="max-w-44 truncate text-sm font-medium text-obsidian-ink">
+                                        {user.name}
+                                    </span>
+                                </div>
                             </div>
                         )}
                     </div>

@@ -1182,24 +1182,8 @@ export default function Welcome({ products, packages }: WelcomeProps) {
             {/* Obsidian Footer */}
             <footer className="bg-obsidian text-obsidian-ink">
                 <div className="mx-auto max-w-7xl px-5 py-12 sm:px-8 sm:py-14 lg:px-10">
-                    <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-start">
-                        <div className="lg:col-span-4">
-                            <Link
-                                href="/"
-                                className="inline-flex min-h-11 items-center gap-2.5 rounded-full pr-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-obsidian-orange"
-                            >
-                                <GymBrandMark />
-                                <span className="font-display text-2xl font-bold tracking-wider uppercase">
-                                    {brandName}
-                                </span>
-                            </Link>
-                            <p className="mt-3 max-w-[38ch] text-sm leading-relaxed text-pretty text-obsidian-muted">
-                                Strength floor memberships, 1-on-1 coaching, daily QR attendance check-in, and
-                                front-desk merch and supplement pickup.
-                            </p>
-                        </div>
-
-                        <div className="lg:col-span-4">
+                    <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:items-start lg:gap-16">
+                        <div>
                             <h2 className="font-sans text-xs font-semibold tracking-[0.2em] text-obsidian-orange-light uppercase">
                                 Studio Contacts
                             </h2>
@@ -1251,7 +1235,7 @@ export default function Welcome({ products, packages }: WelcomeProps) {
                             </dl>
                         </div>
 
-                        <nav aria-labelledby="footer-quick-links" className="lg:col-span-4">
+                        <nav aria-labelledby="footer-quick-links">
                             <h2
                                 id="footer-quick-links"
                                 className="font-sans text-xs font-semibold tracking-[0.2em] text-obsidian-orange-light uppercase"
@@ -1272,7 +1256,7 @@ export default function Welcome({ products, packages }: WelcomeProps) {
                                         href="/store"
                                         className="inline-flex min-h-11 items-center text-obsidian-subtle transition-colors duration-150 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-obsidian-orange"
                                     >
-                                        Storefront
+                                        Products
                                     </Link>
                                 </li>
                                 {user ? (

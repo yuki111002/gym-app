@@ -20,10 +20,23 @@ class StoreAndOrdersTest extends TestCase
         $this->seed(DatabaseSeeder::class);
         $firstCount = Product::count();
 
+        $this->assertSame(6, $firstCount);
+        foreach (Product::all() as $product) {
+            $this->assertNotNull($product->image_url);
+            $this->assertStringStartsWith('/images/products/', $product->image_url);
+        }
+
+        // Simulate legacy seeded row missing image_url and confirm re-seeding backfills it safely.
+        Product::where('name', 'Gym Bro Oversized Pump Tee')->update(['image_url' => null]);
+
         $this->seed(DatabaseSeeder::class);
         $secondCount = Product::count();
 
         $this->assertSame($firstCount, $secondCount);
+        $this->assertSame(
+            '/images/products/oversized-pump-tee.webp',
+            Product::where('name', 'Gym Bro Oversized Pump Tee')->value('image_url'),
+        );
         $this->assertGreaterThanOrEqual(3, Product::where('category', 'merch')->count());
         $this->assertGreaterThanOrEqual(3, Product::where('category', 'supplement')->count());
     }
@@ -83,6 +96,39 @@ class StoreAndOrdersTest extends TestCase
                 ->where('products.0.name', 'Creatine Monohydrate')
                 ->where('products.0.category', 'supplement')
             );
+
+        $this->get('/products')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Store/Index')
+                ->has('products', 2)
+                ->where('products.0.image_url', fn ($url) => is_string($url) && str_starts_with($url, '/images/products/'))
+            );
+    }
+
+    public function test_shared_cart_count_updates_across_member_pages_from_session(): void
+    {
+        $member = User::factory()->create();
+        $product = Product::create([
+            'name' => 'Gym Bro Oversized Pump Tee',
+            'category' => 'merch',
+            'price_cents' => 3200,
+            'stock' => 10,
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($member)
+            ->post('/cart/items', ['product_id' => $product->id, 'quantity' => 3])
+            ->assertRedirect();
+
+        foreach (['/dashboard', '/orders', '/packages', '/store'] as $uri) {
+            $this->actingAs($member)
+                ->get($uri)
+                ->assertOk()
+                ->assertInertia(fn (Assert $page) => $page
+                    ->where('cart_count', 3)
+                );
+        }
     }
 
     public function test_member_can_add_to_cart_and_checkout_decrementing_stock(): void

@@ -21,7 +21,13 @@ class OrderController extends Controller
     public function index(Request $request): Response
     {
         $orders = Order::query()
-            ->with(['items' => fn ($query) => $query->orderBy('id')->with('product')])
+            ->select(['id', 'user_id', 'total_cents', 'status', 'created_at'])
+            ->with([
+                'items' => fn ($query) => $query
+                    ->select(['id', 'order_id', 'product_id', 'quantity', 'unit_price_cents'])
+                    ->orderBy('id')
+                    ->with('product:id,name,variant'),
+            ])
             ->where('user_id', $request->user()->id)
             ->orderByDesc('created_at')
             ->orderByDesc('id')
@@ -78,12 +84,16 @@ class OrderController extends Controller
             $preparedLines = [];
             $totalCents = 0;
 
+            $lockedProducts = Product::query()
+                ->whereIn('id', array_keys($quantities))
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id');
+
             foreach ($quantities as $productId => $quantity) {
                 /** @var Product|null $product */
-                $product = Product::query()
-                    ->whereKey($productId)
-                    ->lockForUpdate()
-                    ->first();
+                $product = $lockedProducts->get($productId);
 
                 if (! $product) {
                     throw ValidationException::withMessages([
@@ -127,12 +137,16 @@ class OrderController extends Controller
                 'status' => 'pending',
             ]);
 
-            foreach ($preparedLines as $line) {
-                OrderItem::create([
+            $now = now();
+            OrderItem::insert(array_map(
+                fn (array $line): array => [
                     'order_id' => $order->id,
                     ...$line,
-                ]);
-            }
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ],
+                $preparedLines,
+            ));
         });
 
         $cart->clear($request->session());

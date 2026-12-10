@@ -71,6 +71,8 @@ class AuthAndDashboardsTest extends TestCase
                 ->where('auth.user.name', $member->name)
                 ->where('auth.user.email', $member->email)
                 ->where('auth.user.role', 'member')
+                ->where('cart_count', 0)
+                ->missing('subscription')
                 ->missing('auth.user.password')
                 ->missing('auth.user.remember_token')
             );
@@ -275,6 +277,125 @@ class AuthAndDashboardsTest extends TestCase
             ->assertJsonPath('props.errors.email', 'These credentials do not match our records.');
 
         $this->assertSame(1, DB::table('sessions')->where('id', $authSessionId)->count());
+    }
+
+    public function test_proxied_https_login_persists_cookie_session_and_shares_cart_count(): void
+    {
+        config([
+            'app.url' => 'https://gymbro-ph.vercel.app',
+            'session.driver' => 'cookie',
+            'session.secure' => null,
+        ]);
+        $this->resetSessionState();
+
+        $member = User::factory()->create(['password' => 'password']);
+
+        $proxyServer = [
+            'REMOTE_ADDR' => '10.0.0.1',
+            'HTTP_HOST' => 'gymbro-ph.vercel.app',
+            'HTTP_X_FORWARDED_PROTO' => 'https',
+            'HTTP_X_FORWARDED_HOST' => 'gymbro-ph.vercel.app',
+            'HTTP_X_FORWARDED_FOR' => '203.0.113.10',
+        ];
+        $cookieName = config('session.cookie');
+
+        $loginPage = $this->withServerVariables($proxyServer)
+            ->get('http://gymbro-ph.vercel.app/login');
+        $loginPage->assertOk();
+        $inertiaVersion = (string) ($loginPage->viewData('page')['version'] ?? '');
+
+        $guestCookies = $this->collectResponseCookies($loginPage->headers->getCookies());
+        $this->assertArrayHasKey($cookieName, $guestCookies);
+
+        $loginResponse = $this->withServerVariables($proxyServer)
+            ->withCredentials()
+            ->withUnencryptedCookies($guestCookies)
+            ->postJson('http://gymbro-ph.vercel.app/login', [
+                'email' => $member->email,
+                'password' => 'password',
+            ], [
+                'X-Inertia' => 'true',
+                'Referer' => 'https://gymbro-ph.vercel.app/login',
+                'Accept' => 'text/html, application/xhtml+xml',
+            ]);
+
+        $loginResponse->assertStatus(302);
+        $this->assertSame('https://gymbro-ph.vercel.app/dashboard', $loginResponse->headers->get('Location'));
+
+        $authCookies = array_merge($guestCookies, $this->collectResponseCookies($loginResponse->headers->getCookies()));
+        $this->resetSessionState();
+
+        $this->withServerVariables($proxyServer)
+            ->withUnencryptedCookies($authCookies)
+            ->withHeaders([
+                'X-Inertia' => 'true',
+                'X-Inertia-Version' => $inertiaVersion,
+            ])
+            ->get('http://gymbro-ph.vercel.app/dashboard')
+            ->assertOk()
+            ->assertJsonPath('component', 'Dashboard/Member')
+            ->assertJsonPath('props.auth.user.id', $member->id)
+            ->assertJsonPath('props.cart_count', 0)
+            ->assertJsonMissingPath('props.subscription');
+
+        $this->assertSame(0, DB::table('sessions')->count());
+    }
+
+    public function test_pgsql_connection_config_enables_persistent_pdo_when_requested(): void
+    {
+        $previousPersistent = $_ENV['DB_PERSISTENT'] ?? null;
+        $previousAppEnv = $_ENV['APP_ENV'] ?? null;
+
+        try {
+            putenv('DB_PERSISTENT=true');
+            $_ENV['DB_PERSISTENT'] = 'true';
+            $config = require base_path('config/database.php');
+            $this->assertTrue($config['connections']['pgsql']['options'][\PDO::ATTR_PERSISTENT] ?? false);
+
+            putenv('DB_PERSISTENT=false');
+            $_ENV['DB_PERSISTENT'] = 'false';
+            $disabled = require base_path('config/database.php');
+            $this->assertArrayNotHasKey(\PDO::ATTR_PERSISTENT, $disabled['connections']['pgsql']['options'] ?? []);
+
+            putenv('DB_PERSISTENT');
+            unset($_ENV['DB_PERSISTENT']);
+            putenv('APP_ENV=production');
+            $_ENV['APP_ENV'] = 'production';
+            $prodDefault = require base_path('config/database.php');
+            $this->assertTrue($prodDefault['connections']['pgsql']['options'][\PDO::ATTR_PERSISTENT] ?? false);
+        } finally {
+            if ($previousPersistent === null) {
+                putenv('DB_PERSISTENT');
+                unset($_ENV['DB_PERSISTENT']);
+            } else {
+                putenv("DB_PERSISTENT={$previousPersistent}");
+                $_ENV['DB_PERSISTENT'] = $previousPersistent;
+            }
+
+            if ($previousAppEnv === null) {
+                putenv('APP_ENV');
+                unset($_ENV['APP_ENV']);
+            } else {
+                putenv("APP_ENV={$previousAppEnv}");
+                $_ENV['APP_ENV'] = $previousAppEnv;
+            }
+        }
+    }
+
+    /**
+     * @param  array<int, Cookie>  $cookies
+     * @return array<string, string>
+     */
+    private function collectResponseCookies(array $cookies): array
+    {
+        $collected = [];
+        foreach ($cookies as $cookie) {
+            if ($cookie->getValue() !== null) {
+                $collected[$cookie->getName()] = (string) $cookie->getValue();
+            }
+        }
+
+        return $collected;
     }
 
     /**

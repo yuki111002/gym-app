@@ -41,14 +41,14 @@ export default function StoreCart({ items, total_cents }: StoreCartProps) {
                         Your Cart Is Empty
                     </p>
                     <p className="mt-1.5 text-sm text-obsidian-muted">
-                        Add merch or supplements from the storefront to place a front-desk pickup order.
+                        Add merch or supplements from Products to place a front-desk pickup order.
                     </p>
                     <MagneticButton className="mt-5" maxOffset={4}>
                         <Link
                             href="/store"
                             className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl bg-obsidian-orange px-5 py-2.5 text-sm font-bold tracking-wide text-obsidian shadow-lg shadow-obsidian-orange/25 transition-[background-color,box-shadow] duration-200 hover:bg-obsidian-orange-light hover:shadow-[0_0_24px_rgba(249,115,22,0.45)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white motion-reduce:transition-none"
                         >
-                            Browse Storefront
+                            Browse Products
                         </Link>
                     </MagneticButton>
                 </section>

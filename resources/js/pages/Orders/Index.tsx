@@ -35,7 +35,7 @@ export default function OrdersIndex({ orders }: OrdersIndexProps) {
                             Front-Desk Pickup Orders
                         </h2>
                         <p className="mt-1 text-sm text-obsidian-muted">
-                            Track payment confirmation and pickup readiness for every storefront reservation.
+                            Track payment confirmation and pickup readiness for every product reservation.
                         </p>
                     </div>
                     <MagneticButton maxOffset={4}>
@@ -43,7 +43,7 @@ export default function OrdersIndex({ orders }: OrdersIndexProps) {
                             href="/store"
                             className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl bg-obsidian-orange px-5 py-2.5 text-sm font-bold tracking-wide text-obsidian shadow-lg shadow-obsidian-orange/25 transition-[background-color,box-shadow] duration-200 hover:bg-obsidian-orange-light hover:shadow-[0_0_24px_rgba(249,115,22,0.45)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white motion-reduce:transition-none"
                         >
-                            Shop Storefront
+                            Shop Products
                         </Link>
                     </MagneticButton>
                 </div>
@@ -55,7 +55,7 @@ export default function OrdersIndex({ orders }: OrdersIndexProps) {
                         No Orders Yet
                     </p>
                     <p className="mt-1.5 text-sm text-obsidian-muted">
-                        Place an order from the storefront to track its payment and pickup status here.
+                        Place an order from Products to track its payment and pickup status here.
                     </p>
                 </section>
             ) : (

@@ -85,7 +85,7 @@ export const personnelNavItems: DashboardNavItem[] = [
         id: 'inventory',
         label: 'Inventory',
         href: '/personnel/inventory',
-        description: 'Manage product stock counts, pricing, variants, and active storefront availability.',
+        description: 'Manage product stock counts, pricing, variants, and active product availability.',
         icon: (
             <svg
                 viewBox="0 0 24 24"

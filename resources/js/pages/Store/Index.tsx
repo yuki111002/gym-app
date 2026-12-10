@@ -17,7 +17,6 @@ interface StoreIndexProps {
     products: ProductItem[];
     counts: CategoryCounts;
     filters: AppliedStoreFilters;
-    cart_count: number;
 }
 
 const categoryTabs: { id: keyof CategoryCounts; label: string }[] = [
@@ -26,7 +25,7 @@ const categoryTabs: { id: keyof CategoryCounts; label: string }[] = [
     { id: 'supplement', label: 'Supplements' },
 ];
 
-export default function StoreIndex({ products, counts, filters, cart_count }: StoreIndexProps) {
+export default function StoreIndex({ products, counts, filters }: StoreIndexProps) {
     const { auth, name, status } = usePage<SharedProps>().props;
     const user = auth.user;
     const isMember = user?.role === 'member';
@@ -44,40 +43,16 @@ export default function StoreIndex({ products, counts, filters, cart_count }: St
     const storeBody = (
         <>
             <section className="obsidian-portal-card rounded-2xl border border-white/15 bg-zinc-900/90 p-6">
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                    <div>
-                        <p className="text-xs font-semibold tracking-[0.2em] text-obsidian-orange-light uppercase">
-                            Merch &amp; Supplements
-                        </p>
-                        <h2 className="mt-1 font-display text-3xl font-bold tracking-wide text-obsidian-ink uppercase">
-                            {brandName} Storefront
-                        </h2>
-                        <p className="mt-1 text-sm text-obsidian-muted">
-                            Reserve apparel and supplements online and pay at the front desk when you pick up.
-                        </p>
-                    </div>
-
-                    {isMember && (
-                        <div className="flex flex-wrap items-center gap-2.5">
-                            <MagneticButton maxOffset={4}>
-                                <Link
-                                    href="/cart"
-                                    className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl bg-obsidian-orange px-4 py-2 text-sm font-bold tracking-wide text-obsidian shadow-lg shadow-obsidian-orange/25 transition-[background-color,box-shadow] duration-200 hover:bg-obsidian-orange-light hover:shadow-[0_0_24px_rgba(249,115,22,0.45)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white motion-reduce:transition-none"
-                                >
-                                    <span>Cart</span>
-                                    <span className="rounded-full bg-black/20 px-2 py-0.5 text-xs tabular-nums">
-                                        {cart_count}
-                                    </span>
-                                </Link>
-                            </MagneticButton>
-                            <Link
-                                href="/orders"
-                                className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] px-4 py-2 text-sm font-semibold text-zinc-200 transition-colors duration-150 hover:border-white/20 hover:bg-white/[0.08] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-obsidian-orange motion-reduce:transition-none"
-                            >
-                                My Orders
-                            </Link>
-                        </div>
-                    )}
+                <div>
+                    <p className="text-xs font-semibold tracking-[0.2em] text-obsidian-orange-light uppercase">
+                        Merch &amp; Supplements
+                    </p>
+                    <h2 className="mt-1 font-display text-3xl font-bold tracking-wide text-obsidian-ink uppercase">
+                        {brandName} Products
+                    </h2>
+                    <p className="mt-1 text-sm text-obsidian-muted">
+                        Reserve apparel and supplements online and pay at the front desk when you pick up.
+                    </p>
                 </div>
 
                 <div
@@ -125,12 +100,17 @@ export default function StoreIndex({ products, counts, filters, cart_count }: St
                 </section>
             ) : (
                 <section
-                    aria-label="Store products"
+                    aria-label="Products catalog"
                     className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3"
                 >
                     {products.map((product) => {
                         const outOfStock = product.stock <= 0;
                         const isSupplement = product.category === 'supplement';
+                        const imageUrl =
+                            product.image_url ??
+                            (isSupplement
+                                ? '/images/products/whey-protein-isolate.webp'
+                                : '/images/products/oversized-pump-tee.webp');
 
                         return (
                             <article
@@ -138,9 +118,25 @@ export default function StoreIndex({ products, counts, filters, cart_count }: St
                                 onPointerMove={handleSpotlightMove}
                                 onPointerLeave={handleSpotlightLeave}
                                 onPointerCancel={handleSpotlightLeave}
-                                className="obsidian-spotlight-banner flex flex-col justify-between rounded-2xl border border-white/15 bg-zinc-900/90 p-6"
+                                className="obsidian-spotlight-banner group flex flex-col justify-between overflow-hidden rounded-2xl border border-white/15 bg-zinc-900/90 p-6"
                             >
                                 <div>
+                                    <div className="relative -mx-6 -mt-6 mb-5 aspect-[4/3] overflow-hidden border-b border-white/10 bg-zinc-950">
+                                        <img
+                                            src={imageUrl}
+                                            alt={product.name}
+                                            width={800}
+                                            height={600}
+                                            loading="lazy"
+                                            decoding="async"
+                                            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+                                        />
+                                        <div
+                                            aria-hidden="true"
+                                            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-zinc-900/60 via-transparent to-transparent"
+                                        />
+                                    </div>
+
                                     <div className="flex items-center justify-between gap-2">
                                         <span
                                             className={`rounded-full px-3 py-1 text-xs font-semibold tracking-wide uppercase ${
@@ -236,7 +232,7 @@ export default function StoreIndex({ products, counts, filters, cart_count }: St
     if (user) {
         return (
             <DashboardLayout
-                title="Storefront"
+                title="Products"
                 homeHref={isPersonnel ? '/personnel/dashboard' : '/dashboard'}
                 navItems={isPersonnel ? personnelNavItems : memberNavItems}
                 activeSection={isPersonnel ? 'inventory' : 'store'}
@@ -248,7 +244,7 @@ export default function StoreIndex({ products, counts, filters, cart_count }: St
 
     return (
         <div className="min-h-screen bg-obsidian font-sans text-obsidian-ink selection:bg-obsidian-orange selection:text-obsidian">
-            <Head title={`${brandName} Store`} />
+            <Head title={`${brandName} Products`} />
             <header className="sticky top-0 z-20 border-b border-white/10 bg-obsidian/90 backdrop-blur-md">
                 <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6 lg:px-8">
                     <Link

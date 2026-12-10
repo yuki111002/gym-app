@@ -72,7 +72,7 @@ class SubscriptionsTest extends TestCase
             );
     }
 
-    public function test_member_can_avail_a_package_and_see_pending_status_on_dashboard(): void
+    public function test_member_can_avail_a_package_and_see_pending_status_on_packages_page(): void
     {
         $member = User::factory()->create();
         $package = ServicePackage::create([
@@ -96,10 +96,10 @@ class SubscriptionsTest extends TestCase
         $this->assertNull($subscription->ends_at);
 
         $this->actingAs($member)
-            ->get('/dashboard')
+            ->get('/packages')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('Dashboard/Member')
+                ->component('Packages/Index')
                 ->where('subscription.status', 'pending')
                 ->where('subscription.package_name', '3-Month Membership')
             );

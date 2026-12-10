@@ -126,6 +126,7 @@ class DatabaseSeeder extends Seeder
                 'price_cents' => 3200,
                 'stock' => 25,
                 'variant' => 'Black / L',
+                'image_url' => Product::DEFAULT_IMAGES['Gym Bro Oversized Pump Tee'],
             ],
             [
                 'name' => 'High-Waist Performance Leggings',
@@ -134,6 +135,7 @@ class DatabaseSeeder extends Seeder
                 'price_cents' => 5400,
                 'stock' => 18,
                 'variant' => 'Charcoal / M',
+                'image_url' => Product::DEFAULT_IMAGES['High-Waist Performance Leggings'],
             ],
             [
                 'name' => 'Heavy-Duty Lifting Straps',
@@ -142,6 +144,7 @@ class DatabaseSeeder extends Seeder
                 'price_cents' => 1800,
                 'stock' => 40,
                 'variant' => 'One Size',
+                'image_url' => Product::DEFAULT_IMAGES['Heavy-Duty Lifting Straps'],
             ],
             [
                 'name' => 'Creatine Monohydrate 300g',
@@ -150,6 +153,7 @@ class DatabaseSeeder extends Seeder
                 'price_cents' => 2900,
                 'stock' => 30,
                 'variant' => 'Unflavored / 60 Servings',
+                'image_url' => Product::DEFAULT_IMAGES['Creatine Monohydrate 300g'],
             ],
             [
                 'name' => 'Whey Protein Isolate',
@@ -158,6 +162,7 @@ class DatabaseSeeder extends Seeder
                 'price_cents' => 5900,
                 'stock' => 15,
                 'variant' => 'Double Chocolate / 2lb',
+                'image_url' => Product::DEFAULT_IMAGES['Whey Protein Isolate'],
             ],
             [
                 'name' => 'High-Stim Pre-Workout',
@@ -166,14 +171,19 @@ class DatabaseSeeder extends Seeder
                 'price_cents' => 4200,
                 'stock' => 20,
                 'variant' => 'Blood Orange / 30 Servings',
+                'image_url' => Product::DEFAULT_IMAGES['High-Stim Pre-Workout'],
             ],
         ];
 
         foreach ($seedProducts as $product) {
-            Product::firstOrCreate(
+            $record = Product::firstOrCreate(
                 ['name' => $product['name']],
                 [...$product, 'is_active' => true],
             );
+
+            if ($record->image_url === null || $record->image_url === '') {
+                $record->update(['image_url' => $product['image_url']]);
+            }
         }
     }
 }

@@ -12,6 +12,7 @@ export interface AuthUser {
 export interface SharedProps {
     name: string;
     status: string | null;
+    cart_count: number;
     auth: {
         user: AuthUser | null;
     };
