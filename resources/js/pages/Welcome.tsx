@@ -115,19 +115,16 @@ const FACILITY_SLIDES: readonly FacilitySlide[] = [
 
 const ORGANIZATION_PILLARS = [
     {
-        index: '01',
         title: 'Built for Consistency',
         description:
             'Early-to-late hours, clean gear, and open floor space so showing up and getting a lift in stays easy.',
     },
     {
-        index: '02',
         title: 'Coach-Backed Progress',
         description:
             'Clear 30-day memberships and 1-on-1 coaching with real coaches on the floor and no lock-in contracts.',
     },
     {
-        index: '03',
         title: 'Simple Front-Desk Check-In',
         description:
             'Daily QR check-in at the door plus online merch and supplement orders ready for front-desk pickup.',
@@ -1156,28 +1153,28 @@ export default function Welcome({ products, packages }: WelcomeProps) {
                             </div>
                         </div>
 
-                        <ul role="list" className="mt-12 grid list-none grid-cols-1 gap-5 md:grid-cols-3">
-                            {ORGANIZATION_PILLARS.map((pillar) => (
-                                <li key={pillar.index} className="obsidian-scroll-reveal">
-                                    <TiltCard
-                                        maxTilt={6}
-                                        className="obsidian-program-card flex h-full flex-col rounded-3xl border border-white/15 bg-zinc-900/90 p-6 sm:p-7"
-                                    >
-                                        <p className="inline-flex w-fit items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 font-sans text-xs font-semibold tracking-[0.14em] uppercase">
-                                            <span className="text-zinc-400 tabular-nums">{pillar.index}</span>
-                                            <span aria-hidden="true" className="h-3 w-px bg-white/15" />
-                                            <span className="text-obsidian-orange-light">Pillar</span>
-                                        </p>
-                                        <h3 className="mt-5 font-display text-2xl font-bold tracking-wide text-obsidian-ink uppercase sm:text-3xl">
-                                            {pillar.title}
-                                        </h3>
-                                        <p className="mt-2.5 text-sm leading-relaxed text-pretty text-obsidian-subtle sm:text-base">
-                                            {pillar.description}
-                                        </p>
-                                    </TiltCard>
-                                </li>
-                            ))}
-                        </ul>
+                        <div className="mt-12">
+                            <p className="obsidian-scroll-reveal font-sans text-xs font-semibold tracking-[0.2em] text-obsidian-orange-light uppercase">
+                                Pillars
+                            </p>
+                            <ul role="list" className="mt-4 grid list-none grid-cols-1 gap-5 md:grid-cols-3">
+                                {ORGANIZATION_PILLARS.map((pillar) => (
+                                    <li key={pillar.title} className="obsidian-scroll-reveal">
+                                        <TiltCard
+                                            maxTilt={6}
+                                            className="obsidian-program-card flex h-full flex-col rounded-3xl border border-white/15 bg-zinc-900/90 p-6 sm:p-7"
+                                        >
+                                            <h3 className="font-display text-2xl font-bold tracking-wide text-obsidian-ink uppercase sm:text-3xl">
+                                                {pillar.title}
+                                            </h3>
+                                            <p className="mt-2.5 text-sm leading-relaxed text-pretty text-obsidian-subtle sm:text-base">
+                                                {pillar.description}
+                                            </p>
+                                        </TiltCard>
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
                     </div>
                 </section>
             </main>
@@ -1254,33 +1251,18 @@ export default function Welcome({ products, packages }: WelcomeProps) {
                             </dl>
                         </div>
 
-                        <nav aria-label="Footer" className="lg:col-span-4">
-                            <h2 className="font-sans text-xs font-semibold tracking-[0.2em] text-obsidian-orange-light uppercase">
+                        <nav aria-labelledby="footer-quick-links" className="lg:col-span-4">
+                            <h2
+                                id="footer-quick-links"
+                                className="font-sans text-xs font-semibold tracking-[0.2em] text-obsidian-orange-light uppercase"
+                            >
                                 Quick Links
                             </h2>
-                            <ul role="list" className="mt-4 grid list-none grid-cols-2 gap-x-8 gap-y-2.5 text-sm">
-                                <li>
-                                    <a
-                                        href="#explore"
-                                        onClick={(event) => handleSectionClick(event, 'explore')}
-                                        className="inline-flex min-h-10 items-center text-obsidian-subtle transition-colors duration-150 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-obsidian-orange"
-                                    >
-                                        Explore
-                                    </a>
-                                </li>
-                                <li>
-                                    <a
-                                        href="#about-us"
-                                        onClick={(event) => handleSectionClick(event, 'about-us')}
-                                        className="inline-flex min-h-10 items-center text-obsidian-subtle transition-colors duration-150 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-obsidian-orange"
-                                    >
-                                        About Us
-                                    </a>
-                                </li>
+                            <ul className="mt-4 grid list-none grid-cols-2 gap-x-8 gap-y-1.5 text-sm">
                                 <li>
                                     <Link
                                         href="/packages"
-                                        className="inline-flex min-h-10 items-center text-obsidian-subtle transition-colors duration-150 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-obsidian-orange"
+                                        className="inline-flex min-h-11 items-center text-obsidian-subtle transition-colors duration-150 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-obsidian-orange"
                                     >
                                         Memberships &amp; Coaching
                                     </Link>
@@ -1288,7 +1270,7 @@ export default function Welcome({ products, packages }: WelcomeProps) {
                                 <li>
                                     <Link
                                         href="/store"
-                                        className="inline-flex min-h-10 items-center text-obsidian-subtle transition-colors duration-150 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-obsidian-orange"
+                                        className="inline-flex min-h-11 items-center text-obsidian-subtle transition-colors duration-150 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-obsidian-orange"
                                     >
                                         Storefront
                                     </Link>
@@ -1297,7 +1279,7 @@ export default function Welcome({ products, packages }: WelcomeProps) {
                                     <li>
                                         <Link
                                             href={dashboardHref}
-                                            className="inline-flex min-h-10 items-center font-semibold text-obsidian-orange-light transition-colors duration-150 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-obsidian-orange"
+                                            className="inline-flex min-h-11 items-center font-semibold text-obsidian-orange-light transition-colors duration-150 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-obsidian-orange"
                                         >
                                             {dashboardLabel}
                                         </Link>
@@ -1307,7 +1289,7 @@ export default function Welcome({ products, packages }: WelcomeProps) {
                                         <li>
                                             <Link
                                                 href="/login"
-                                                className="inline-flex min-h-10 items-center text-obsidian-subtle transition-colors duration-150 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-obsidian-orange"
+                                                className="inline-flex min-h-11 items-center text-obsidian-subtle transition-colors duration-150 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-obsidian-orange"
                                             >
                                                 Log in
                                             </Link>
@@ -1315,7 +1297,7 @@ export default function Welcome({ products, packages }: WelcomeProps) {
                                         <li>
                                             <Link
                                                 href="/register"
-                                                className="inline-flex min-h-10 items-center font-semibold text-obsidian-orange-light transition-colors duration-150 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-obsidian-orange"
+                                                className="inline-flex min-h-11 items-center font-semibold text-obsidian-orange-light transition-colors duration-150 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-obsidian-orange"
                                             >
                                                 Join today
                                             </Link>

@@ -168,3 +168,189 @@ async fn authenticated_users_can_log_out(app: Application) -> laravel::Result<()
 
     Ok(())
 }
+
+#[tokio::test]
+async fn proxied_https_login_persists_database_session_and_redirects_over_https() -> laravel::Result<()> {
+    let app = app::testing::configure()
+        .with_envs([
+            ("APP_URL", "https://gymbro-ph.vercel.app"),
+            ("SESSION_DRIVER", "database"),
+        ])
+        .create();
+
+    app.scope(|| async {
+        let member = create!(User::factory() {
+            password: "password",
+        })
+        .await?;
+
+        let proxy_ip = [10, 0, 0, 1];
+        let client_ip = "203.0.113.10";
+        let cookie_name = app.config().session.cookie.clone();
+
+        let login_page = app
+            .get("http://gymbro-ph.vercel.app/login")
+            .with_ip(proxy_ip)
+            .header("host", "gymbro-ph.vercel.app")
+            .header("x-forwarded-proto", "https")
+            .header("x-forwarded-host", "gymbro-ph.vercel.app")
+            .header("x-forwarded-for", client_ip)
+            .await;
+
+        login_page.assert_ok();
+        let inertia_version = login_page.assert_inertia().page().version.clone();
+        let guest_session_id = login_page
+            .cookie(&cookie_name)
+            .expect("GET /login should issue a session cookie");
+
+        let login_response = app
+            .post("http://gymbro-ph.vercel.app/login")
+            .with_ip(proxy_ip)
+            .with_cookies_from(&login_page)
+            .header("host", "gymbro-ph.vercel.app")
+            .header("x-forwarded-proto", "https")
+            .header("x-forwarded-host", "gymbro-ph.vercel.app")
+            .header("x-forwarded-for", client_ip)
+            .header("x-inertia", "true")
+            .header("referer", "https://gymbro-ph.vercel.app/login")
+            .json(serde_json::json!({
+                "email": member.email,
+                "password": "password",
+                "remember": "true",
+            }))
+            .header("accept", "text/html, application/xhtml+xml")
+            .await;
+
+        login_response.assert_found();
+        assert_eq!(
+            login_response.header("location"),
+            Some("https://gymbro-ph.vercel.app/dashboard"),
+            "proxied HTTPS login must redirect to https://, not http://"
+        );
+
+        let raw_session_cookie = login_response
+            .headers()
+            .get_all("set-cookie")
+            .iter()
+            .filter_map(|value| value.to_str().ok())
+            .find(|cookie| cookie.starts_with(&format!("{cookie_name}=")))
+            .expect("POST /login must emit a Set-Cookie header for the session");
+        assert!(
+            raw_session_cookie.contains("Secure"),
+            "session cookie should carry Secure attribute: {raw_session_cookie}"
+        );
+        assert!(
+            raw_session_cookie.contains("HttpOnly"),
+            "session cookie should carry HttpOnly attribute: {raw_session_cookie}"
+        );
+        assert!(
+            raw_session_cookie.contains("SameSite=Lax"),
+            "session cookie should carry SameSite=Lax attribute: {raw_session_cookie}"
+        );
+
+        let auth_session_id = login_response
+            .cookie(&cookie_name)
+            .expect("POST /login should return a decrypted session ID");
+        assert_ne!(
+            auth_session_id, guest_session_id,
+            "POST /login must regenerate the session ID"
+        );
+
+        let old_session_exists = laravel::db::table("sessions")
+            .filter(laravel::db::col("id").eq(guest_session_id.as_str()))
+            .exists()
+            .await?;
+        assert!(!old_session_exists, "old guest session row should be destroyed");
+
+        let persisted_user_id: Option<i64> = laravel::db::table("sessions")
+            .select(["user_id"])
+            .filter(laravel::db::col("id").eq(auth_session_id.as_str()))
+            .into_query()
+            .scalar()
+            .await?;
+        assert_eq!(
+            persisted_user_id,
+            Some(i64::try_from(member.id).expect("user id fits i64")),
+            "regenerated session row must persist authenticated user_id in sessions table"
+        );
+
+        let persisted_ip: Option<String> = laravel::db::table("sessions")
+            .select(["ip_address"])
+            .filter(laravel::db::col("id").eq(auth_session_id.as_str()))
+            .into_query()
+            .scalar()
+            .await?;
+        assert_eq!(
+            persisted_ip.as_deref(),
+            Some(client_ip),
+            "trusted proxy should record client IP from X-Forwarded-For"
+        );
+
+        app.get("http://gymbro-ph.vercel.app/dashboard")
+            .with_ip(proxy_ip)
+            .with_cookies_from(&login_response)
+            .header("host", "gymbro-ph.vercel.app")
+            .header("x-forwarded-proto", "https")
+            .header("x-forwarded-host", "gymbro-ph.vercel.app")
+            .header("x-forwarded-for", client_ip)
+            .header("x-inertia", "true")
+            .header("x-inertia-version", &inertia_version)
+            .await
+            .assert_ok()
+            .assert_inertia()
+            .component("Dashboard/Member")
+            .equals("auth.user.id", member.id)
+            .equals("auth.user.role", "member");
+
+        // Verify failed login without Referer redirects back over https:// and surfaces validation errors.
+        let guest_login_page = app
+            .get("http://gymbro-ph.vercel.app/login")
+            .with_ip(proxy_ip)
+            .header("host", "gymbro-ph.vercel.app")
+            .header("x-forwarded-proto", "https")
+            .header("x-forwarded-host", "gymbro-ph.vercel.app")
+            .header("x-forwarded-for", client_ip)
+            .await;
+
+        let invalid_response = app
+            .post("http://gymbro-ph.vercel.app/login")
+            .with_ip(proxy_ip)
+            .with_cookies_from(&guest_login_page)
+            .header("host", "gymbro-ph.vercel.app")
+            .header("x-forwarded-proto", "https")
+            .header("x-forwarded-host", "gymbro-ph.vercel.app")
+            .header("x-forwarded-for", client_ip)
+            .header("x-inertia", "true")
+            .json(serde_json::json!({
+                "email": member.email,
+                "password": "wrong-password",
+            }))
+            .header("accept", "text/html, application/xhtml+xml")
+            .await;
+
+        invalid_response.assert_found().assert_guest();
+        assert_eq!(
+            invalid_response.header("location"),
+            Some("https://gymbro-ph.vercel.app/login"),
+            "failed login redirect must stay on https://"
+        );
+
+        app.get("http://gymbro-ph.vercel.app/login")
+            .with_ip(proxy_ip)
+            .with_cookies_from(&invalid_response)
+            .header("host", "gymbro-ph.vercel.app")
+            .header("x-forwarded-proto", "https")
+            .header("x-forwarded-host", "gymbro-ph.vercel.app")
+            .header("x-forwarded-for", client_ip)
+            .header("x-inertia", "true")
+            .header("x-inertia-version", &inertia_version)
+            .await
+            .assert_ok()
+            .assert_inertia()
+            .component("Auth/Login")
+            .equals("errors.email", "These credentials do not match our records.");
+
+        Ok(())
+    })
+    .await
+}
