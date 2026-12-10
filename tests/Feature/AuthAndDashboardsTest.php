@@ -2,6 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Models\AttendanceLog;
+use App\Models\Order;
+use App\Models\OrderItem;
+use App\Models\Product;
 use App\Models\User;
 use Illuminate\Cookie\CookieValuePrefix;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -72,9 +76,81 @@ class AuthAndDashboardsTest extends TestCase
                 ->where('auth.user.email', $member->email)
                 ->where('auth.user.role', 'member')
                 ->where('cart_count', 0)
-                ->missing('subscription')
+                ->has('attendance_summary', fn (Assert $att) => $att
+                    ->where('month_count', 0)
+                    ->where('total_count', 0)
+                    ->where('checked_in_today', false)
+                    ->where('last_checked_in_at', null)
+                    ->has('recent_dates', 0)
+                )
+                ->has('recent_orders', 0)
+                ->has('featured_products')
                 ->missing('auth.user.password')
                 ->missing('auth.user.remember_token')
+                ->missing('auth.user.created_at')
+                ->missing('auth.user.updated_at')
+                ->missing('auth.user.email_verified_at')
+            );
+    }
+
+    public function test_member_dashboard_returns_real_attendance_orders_and_featured_products(): void
+    {
+        $member = User::factory()->create();
+        $product = Product::create([
+            'name' => 'Gym Bro Oversized Pump Tee',
+            'category' => 'merch',
+            'price_cents' => 85000,
+            'stock' => 10,
+            'variant' => 'Black / L',
+            'is_active' => true,
+        ]);
+
+        $now = now('UTC');
+        AttendanceLog::create([
+            'user_id' => $member->id,
+            'status' => 'valid',
+            'checked_in_at' => $now,
+        ]);
+        AttendanceLog::create([
+            'user_id' => $member->id,
+            'status' => 'valid',
+            'checked_in_at' => $now->copy()->subDays(2),
+        ]);
+        AttendanceLog::create([
+            'user_id' => $member->id,
+            'status' => 'denied_expired',
+            'checked_in_at' => $now->copy()->subDays(1),
+        ]);
+
+        $order = Order::create([
+            'user_id' => $member->id,
+            'total_cents' => 170000,
+            'status' => 'pending',
+        ]);
+        OrderItem::create([
+            'order_id' => $order->id,
+            'product_id' => $product->id,
+            'quantity' => 2,
+            'unit_price_cents' => 85000,
+        ]);
+
+        $this->actingAs($member)
+            ->get('/dashboard')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Dashboard/Member')
+                ->where('attendance_summary.month_count', 2)
+                ->where('attendance_summary.total_count', 2)
+                ->where('attendance_summary.checked_in_today', true)
+                ->where('attendance_summary.last_checked_in_at', fn ($v) => is_string($v) && $v !== '')
+                ->has('attendance_summary.recent_dates', 2)
+                ->has('recent_orders', 1)
+                ->where('recent_orders.0.id', $order->id)
+                ->where('recent_orders.0.total_cents', 170000)
+                ->where('recent_orders.0.item_count', 2)
+                ->where('recent_orders.0.status', 'pending')
+                ->has('featured_products', 1)
+                ->where('featured_products.0.name', 'Gym Bro Oversized Pump Tee')
             );
     }
 
@@ -401,51 +477,20 @@ class AuthAndDashboardsTest extends TestCase
             ->assertOk()
             ->assertJsonPath('component', 'Dashboard/Member')
             ->assertJsonPath('props.auth.user.id', $member->id)
-            ->assertJsonPath('props.cart_count', 0)
-            ->assertJsonMissingPath('props.subscription');
+            ->assertJsonPath('props.cart_count', 0);
 
         $this->assertSame(0, DB::table('sessions')->count());
     }
 
-    public function test_pgsql_connection_config_enables_persistent_pdo_when_requested(): void
+    public function test_pgsql_connection_config_uses_neon_octane_safe_pdo_options(): void
     {
-        $previousPersistent = $_ENV['DB_PERSISTENT'] ?? null;
-        $previousAppEnv = $_ENV['APP_ENV'] ?? null;
+        $config = require base_path('config/database.php');
+        $options = $config['connections']['pgsql']['options'] ?? [];
 
-        try {
-            putenv('DB_PERSISTENT=true');
-            $_ENV['DB_PERSISTENT'] = 'true';
-            $config = require base_path('config/database.php');
-            $this->assertTrue($config['connections']['pgsql']['options'][\PDO::ATTR_PERSISTENT] ?? false);
-
-            putenv('DB_PERSISTENT=false');
-            $_ENV['DB_PERSISTENT'] = 'false';
-            $disabled = require base_path('config/database.php');
-            $this->assertArrayNotHasKey(\PDO::ATTR_PERSISTENT, $disabled['connections']['pgsql']['options'] ?? []);
-
-            putenv('DB_PERSISTENT');
-            unset($_ENV['DB_PERSISTENT']);
-            putenv('APP_ENV=production');
-            $_ENV['APP_ENV'] = 'production';
-            $prodDefault = require base_path('config/database.php');
-            $this->assertTrue($prodDefault['connections']['pgsql']['options'][\PDO::ATTR_PERSISTENT] ?? false);
-        } finally {
-            if ($previousPersistent === null) {
-                putenv('DB_PERSISTENT');
-                unset($_ENV['DB_PERSISTENT']);
-            } else {
-                putenv("DB_PERSISTENT={$previousPersistent}");
-                $_ENV['DB_PERSISTENT'] = $previousPersistent;
-            }
-
-            if ($previousAppEnv === null) {
-                putenv('APP_ENV');
-                unset($_ENV['APP_ENV']);
-            } else {
-                putenv("APP_ENV={$previousAppEnv}");
-                $_ENV['APP_ENV'] = $previousAppEnv;
-            }
-        }
+        $this->assertArrayHasKey(\PDO::ATTR_PERSISTENT, $options);
+        $this->assertFalse($options[\PDO::ATTR_PERSISTENT]);
+        $this->assertTrue($options[\PDO::ATTR_EMULATE_PREPARES] ?? false);
+        $this->assertSame(5, $options[\PDO::ATTR_TIMEOUT] ?? null);
     }
 
     /**

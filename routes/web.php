@@ -34,6 +34,9 @@ Route::middleware('auth')->group(function () {
     Route::post('/subscriptions', [SubscriptionController::class, 'store'])
         ->middleware('role:member')
         ->name('subscriptions.store');
+    Route::delete('/subscriptions/{subscription}', [SubscriptionController::class, 'destroy'])
+        ->middleware('role:member')
+        ->name('subscriptions.destroy');
     Route::get('/attendance/scan', [AttendanceController::class, 'show'])->name('attendance.scan');
     Route::post('/attendance/check-in', [AttendanceController::class, 'store'])
         ->middleware('role:member')

@@ -7,6 +7,7 @@ use App\Models\ServicePackage;
 use App\Models\Subscription;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 
 class SubscriptionController extends Controller
@@ -36,5 +37,25 @@ class SubscriptionController extends Controller
             'status',
             'Subscription request submitted and is pending personnel approval.',
         );
+    }
+
+    public function destroy(Subscription $subscription): RedirectResponse
+    {
+        Gate::authorize('cancel', $subscription);
+
+        DB::transaction(function () use ($subscription): void {
+            $locked = Subscription::query()
+                ->whereKey($subscription->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($locked->status !== 'pending') {
+                abort(403, 'Only pending subscription requests can be cancelled.');
+            }
+
+            $locked->update(['status' => 'cancelled']);
+        });
+
+        return back()->with('status', 'Pending subscription request cancelled.');
     }
 }

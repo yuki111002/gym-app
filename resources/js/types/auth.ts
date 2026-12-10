@@ -35,18 +35,35 @@ export interface ServicePackageItem {
     description: string | null;
     duration_days: number;
     price_cents: number;
+    price?: string;
+    perks?: string[];
     is_active: boolean;
+}
+
+export interface SubscriptionPackageSummary {
+    id: number;
+    name: string;
+    type: string;
+    price_cents: number;
+    price: string;
+    duration_days: number;
+    description: string | null;
+    perks: string[];
 }
 
 export interface MemberSubscriptionSummary {
     id: number;
-    status: 'pending' | 'active' | 'expired';
+    status: 'pending' | 'active' | 'expired' | 'cancelled';
+    requested_at: string | null;
     package_name: string;
     package_type: string;
     duration_days: number;
     price_cents: number;
     starts_at: string | null;
     ends_at: string | null;
+    expires_at: string | null;
+    can_cancel: boolean;
+    package: SubscriptionPackageSummary;
 }
 
 export interface ClientRow {
@@ -152,6 +169,22 @@ export interface MemberOrderSummary {
     items: OrderLineSummary[];
 }
 
+export interface MemberAttendanceSummary {
+    month_count: number;
+    total_count: number;
+    checked_in_today: boolean;
+    last_checked_in_at: string | null;
+    recent_dates: string[];
+}
+
+export interface MemberRecentOrderItem {
+    id: number;
+    total_cents: number;
+    status: 'pending' | 'paid' | 'picked_up' | 'cancelled';
+    item_count: number;
+    created_at: string;
+}
+
 export interface PersonnelOrderRow {
     id: number;
     user_id: number;
@@ -173,13 +206,6 @@ export interface OrderStatusCounts {
 
 export interface AppliedOrderFilters {
     status: 'all' | 'pending' | 'paid' | 'picked_up' | 'cancelled';
-}
-
-export function formatPrice(cents: number): string {
-    return new Intl.NumberFormat('en-US', {
-        style: 'currency',
-        currency: 'USD',
-    }).format(cents / 100);
 }
 
 export function formatDate(iso: string | null): string {

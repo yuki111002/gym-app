@@ -20,6 +20,7 @@ class PersonnelDashboardController extends Controller
             ->get();
 
         $subscriptions = Subscription::query()
+            ->where('status', '!=', 'cancelled')
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->get();

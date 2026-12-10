@@ -45,6 +45,11 @@ class Product extends Model
         static::deleted(static fn (): bool => self::flushCatalogCache());
     }
 
+    public static function formatPhp(int $priceCents): string
+    {
+        return '₱'.number_format($priceCents / 100, 2);
+    }
+
     /**
      * @return list<array{
      *     id: int,
@@ -52,6 +57,7 @@ class Product extends Model
      *     category: string,
      *     description: string|null,
      *     price_cents: int,
+     *     price: string,
      *     stock: int,
      *     variant: string|null,
      *     image_url: string,
@@ -76,6 +82,7 @@ class Product extends Model
                     'category' => $product->category,
                     'description' => $product->description,
                     'price_cents' => $product->price_cents,
+                    'price' => self::formatPhp($product->price_cents),
                     'stock' => $product->stock,
                     'variant' => $product->variant,
                     'image_url' => $product->resolvedImageUrl(),

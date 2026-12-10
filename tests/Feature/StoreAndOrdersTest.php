@@ -41,6 +41,34 @@ class StoreAndOrdersTest extends TestCase
         $this->assertGreaterThanOrEqual(3, Product::where('category', 'supplement')->count());
     }
 
+    public function test_seeded_products_use_php_peso_prices_and_formatted_payloads_without_dollar_signs(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+
+        $expected = [
+            'Gym Bro Oversized Pump Tee' => [85000, '₱850.00'],
+            'Heavy-Duty Lifting Straps' => [45000, '₱450.00'],
+            'High-Waist Performance Leggings' => [125000, '₱1,250.00'],
+            'Creatine Monohydrate 300g' => [95000, '₱950.00'],
+            'High-Stim Pre-Workout' => [135000, '₱1,350.00'],
+            'Whey Protein Isolate' => [245000, '₱2,450.00'],
+        ];
+
+        foreach ($expected as $name => [$cents, $formatted]) {
+            $product = Product::where('name', $name)->first();
+            $this->assertNotNull($product, "Missing seeded product: {$name}");
+            $this->assertSame($cents, $product->price_cents, "Unexpected peso price_cents for {$name}");
+            $this->assertSame($formatted, Product::formatPhp($product->price_cents));
+        }
+
+        $response = $this->get('/store');
+        $response->assertOk();
+        $payload = (string) json_encode($response->viewData('page')['props'], JSON_UNESCAPED_UNICODE);
+        $this->assertStringContainsString('₱850.00', $payload);
+        $this->assertStringContainsString('₱2,450.00', $payload);
+        $this->assertStringNotContainsString('$', $payload);
+    }
+
     public function test_public_visitors_can_browse_active_products_and_filter_by_category(): void
     {
         Product::create([
@@ -352,12 +380,16 @@ class StoreAndOrdersTest extends TestCase
         $first = $this->get('/store');
         $first->assertOk();
         $firstTiming = (string) $first->headers->get('Server-Timing');
-        $this->assertMatchesRegularExpression('/^app;dur=\d+\.\d{2}, db;dur=\d+\.\d{2}, queries;desc="\d+"$/', $firstTiming);
+        $this->assertMatchesRegularExpression(
+            '/^app;dur=\d+\.\d{2}, db;dur=\d+\.\d{2}, queries;desc="\d+", boot;desc="cold"$/',
+            $firstTiming,
+        );
 
         $cached = $this->get('/store');
         $cached->assertOk();
         $cachedTiming = (string) $cached->headers->get('Server-Timing');
         $this->assertStringContainsString('queries;desc="0"', $cachedTiming);
+        $this->assertStringContainsString('boot;desc="warm"', $cachedTiming);
 
         $this->actingAs($staff)
             ->patch("/personnel/inventory/{$product->id}", [

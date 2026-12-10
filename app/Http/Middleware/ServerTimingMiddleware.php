@@ -12,6 +12,8 @@ class ServerTimingMiddleware
 {
     private static ?int $registeredDbObjectId = null;
 
+    private static int $handledRequests = 0;
+
     private static bool $active = false;
 
     private static float $dbMs = 0.0;
@@ -21,6 +23,7 @@ class ServerTimingMiddleware
     public function handle(Request $request, Closure $next): Response
     {
         self::registerListenerOnce();
+        $bootState = ++self::$handledRequests === 1 ? 'cold' : 'warm';
 
         $previous = [self::$active, self::$dbMs, self::$queryCount];
         self::$active = true;
@@ -38,10 +41,11 @@ class ServerTimingMiddleware
         }
 
         $header = sprintf(
-            'app;dur=%.2f, db;dur=%.2f, queries;desc="%d"',
+            'app;dur=%.2f, db;dur=%.2f, queries;desc="%d", boot;desc="%s"',
             $totalMs,
             $dbMs,
             $queries,
+            $bootState,
         );
 
         $response->headers->set('Server-Timing', $header);
@@ -69,5 +73,6 @@ class ServerTimingMiddleware
         });
 
         self::$registeredDbObjectId = $dbId;
+        self::$handledRequests = 0;
     }
 }

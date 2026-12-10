@@ -1,17 +1,10 @@
 import { Form, Head, Link, router, usePage } from '@inertiajs/react';
 
-import MagneticButton from '@/components/MagneticButton';
-import { handleSpotlightLeave, handleSpotlightMove } from '@/components/spotlight';
 import DashboardLayout from '@/layouts/DashboardLayout';
+import { formatPhp } from '@/lib/currency';
 import { memberNavItems } from '@/pages/Dashboard/Member';
 import { personnelNavItems } from '@/pages/Dashboard/Personnel';
-import {
-    type AppliedStoreFilters,
-    type CategoryCounts,
-    type ProductItem,
-    type SharedProps,
-    formatPrice,
-} from '@/types/auth';
+import type { AppliedStoreFilters, CategoryCounts, ProductItem, SharedProps } from '@/types/auth';
 
 interface StoreIndexProps {
     products: ProductItem[];
@@ -41,24 +34,20 @@ export default function StoreIndex({ products, counts, filters }: StoreIndexProp
     }
 
     const storeBody = (
-        <>
-            <section className="obsidian-portal-card rounded-2xl border border-white/15 bg-zinc-900/90 p-6">
+        <div className="space-y-6">
+            {/* Quiet Header + Category Filter Bar */}
+            <div className="flex flex-col gap-4 border-b border-[#ededed]/[0.08] pb-5 sm:flex-row sm:items-end sm:justify-between">
                 <div>
-                    <p className="text-xs font-semibold tracking-[0.2em] text-obsidian-orange-light uppercase">
-                        Merch &amp; Supplements
-                    </p>
-                    <h2 className="mt-1 font-display text-3xl font-bold tracking-wide text-obsidian-ink uppercase">
-                        {brandName} Products
-                    </h2>
-                    <p className="mt-1 text-sm text-obsidian-muted">
-                        Reserve apparel and supplements online and pay at the front desk when you pick up.
+                    <h2 className="text-xl font-medium tracking-[-0.01em] text-[#ededed]">{brandName} products</h2>
+                    <p className="mt-1 text-sm text-[#a1a1a6]">
+                        Reserve gym apparel and supplements online and pay at reception on pickup
                     </p>
                 </div>
 
                 <div
                     role="tablist"
                     aria-label="Filter products by category"
-                    className="mt-5 flex flex-wrap gap-2 border-t border-white/10 pt-5"
+                    className="inline-flex w-fit items-center gap-1 rounded-lg border border-[#ededed]/[0.08] bg-[#19191b] p-1"
                 >
                     {categoryTabs.map((tab) => {
                         const active = filters.category === tab.id;
@@ -69,16 +58,16 @@ export default function StoreIndex({ products, counts, filters }: StoreIndexProp
                                 role="tab"
                                 aria-selected={active}
                                 onClick={() => selectCategory(tab.id)}
-                                className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-obsidian-orange motion-reduce:transition-none ${
+                                className={`inline-flex h-8 cursor-pointer items-center gap-2 rounded-md px-3 text-sm transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f97316] motion-reduce:transition-none ${
                                     active
-                                        ? 'bg-obsidian-orange text-obsidian shadow-sm shadow-obsidian-orange/25'
-                                        : 'border border-white/10 bg-white/[0.04] text-obsidian-muted hover:border-white/20 hover:bg-white/[0.08] hover:text-white'
+                                        ? 'bg-[#232325] font-medium text-[#ededed] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
+                                        : 'font-normal text-[#a1a1a6] hover:text-[#ededed]'
                                 }`}
                             >
                                 <span>{tab.label}</span>
                                 <span
-                                    className={`rounded-full px-2 py-0.5 text-xs tabular-nums ${
-                                        active ? 'bg-black/20 text-obsidian' : 'bg-zinc-950/80 text-zinc-300'
+                                    className={`font-mono text-xs tabular-nums ${
+                                        active ? 'text-[#f97316]' : 'text-[#85858b]'
                                     }`}
                                 >
                                     {counts[tab.id]}
@@ -87,21 +76,19 @@ export default function StoreIndex({ products, counts, filters }: StoreIndexProp
                         );
                     })}
                 </div>
-            </section>
+            </div>
 
             {products.length === 0 ? (
-                <section className="obsidian-portal-card mt-6 rounded-2xl border border-dashed border-white/15 bg-zinc-900/80 p-10 text-center">
-                    <p className="font-display text-2xl font-bold tracking-wide text-obsidian-ink uppercase">
-                        No Products Found
-                    </p>
-                    <p className="mt-1.5 text-sm text-obsidian-muted">
-                        Check back soon or switch categories to browse available inventory.
+                <section className="rounded-xl border border-dashed border-[#ededed]/[0.1] bg-[#19191b] p-10 text-center">
+                    <p className="text-base font-medium text-[#ededed]">No products found</p>
+                    <p className="mt-1 text-sm text-[#85858b]">
+                        Switch categories or check back when reception restocks
                     </p>
                 </section>
             ) : (
                 <section
                     aria-label="Products catalog"
-                    className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3"
+                    className="grid grid-cols-1 items-stretch gap-5 md:grid-cols-2 lg:grid-cols-3"
                 >
                     {products.map((product) => {
                         const outOfStock = product.stock <= 0;
@@ -115,13 +102,10 @@ export default function StoreIndex({ products, counts, filters }: StoreIndexProp
                         return (
                             <article
                                 key={product.id}
-                                onPointerMove={handleSpotlightMove}
-                                onPointerLeave={handleSpotlightLeave}
-                                onPointerCancel={handleSpotlightLeave}
-                                className="obsidian-spotlight-banner group flex flex-col justify-between overflow-hidden rounded-2xl border border-white/15 bg-zinc-900/90 p-6"
+                                className="flex h-full flex-col justify-between overflow-hidden rounded-xl border border-[#ededed]/[0.08] bg-[#19191b] transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[#ededed]/[0.16]"
                             >
                                 <div>
-                                    <div className="relative -mx-6 -mt-6 mb-5 aspect-[4/3] overflow-hidden border-b border-white/10 bg-zinc-950">
+                                    <div className="relative aspect-[4/3] overflow-hidden border-b border-[#ededed]/[0.06] bg-[#141415]">
                                         <img
                                             src={imageUrl}
                                             alt={product.name}
@@ -129,61 +113,54 @@ export default function StoreIndex({ products, counts, filters }: StoreIndexProp
                                             height={600}
                                             loading="lazy"
                                             decoding="async"
-                                            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+                                            className="h-full w-full object-cover"
                                         />
                                         <div
                                             aria-hidden="true"
-                                            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-zinc-900/60 via-transparent to-transparent"
+                                            className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-[#19191b] to-transparent"
                                         />
                                     </div>
 
-                                    <div className="flex items-center justify-between gap-2">
-                                        <span
-                                            className={`rounded-full px-3 py-1 text-xs font-semibold tracking-wide uppercase ${
-                                                isSupplement
-                                                    ? 'bg-gym-accent/15 text-gym-accent ring-1 ring-gym-accent/35'
-                                                    : 'bg-obsidian-orange/15 text-obsidian-orange-light ring-1 ring-obsidian-orange/35'
-                                            }`}
-                                        >
-                                            {product.category}
-                                        </span>
-                                        <span
-                                            className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold tabular-nums ${
-                                                outOfStock
-                                                    ? 'border-gym-danger/35 bg-gym-danger/12 text-gym-danger'
-                                                    : 'border-white/10 bg-zinc-950/80 text-obsidian-subtle'
-                                            }`}
-                                        >
-                                            {outOfStock ? 'Out of stock' : `${product.stock} in stock`}
-                                        </span>
+                                    <div className="p-5 pb-0">
+                                        <div className="flex items-center justify-between gap-2 text-xs">
+                                            <span className="text-[#85858b]">
+                                                {isSupplement ? 'Supplement' : 'Merch'}
+                                            </span>
+                                            <span
+                                                className={`font-mono tabular-nums ${
+                                                    outOfStock ? 'text-[#e5484d]' : 'text-[#85858b]'
+                                                }`}
+                                            >
+                                                {outOfStock ? 'Out of stock' : `${product.stock} in stock`}
+                                            </span>
+                                        </div>
+
+                                        <div className="mt-2 flex items-baseline justify-between gap-3">
+                                            <h3 className="text-base font-medium text-[#ededed]">{product.name}</h3>
+                                            <span className="shrink-0 font-mono text-base font-medium tabular-nums text-[#ededed]">
+                                                {formatPhp(product.price_cents)}
+                                            </span>
+                                        </div>
+
+                                        {product.variant && (
+                                            <p className="mt-0.5 text-xs text-[#85858b]">{product.variant}</p>
+                                        )}
+
+                                        {product.description && (
+                                            <p className="mt-2.5 text-sm leading-relaxed text-[#a1a1a6]">
+                                                {product.description}
+                                            </p>
+                                        )}
                                     </div>
-
-                                    <h3 className="mt-4 font-display text-2xl font-bold tracking-wide text-obsidian-ink uppercase">
-                                        {product.name}
-                                    </h3>
-
-                                    {product.variant && (
-                                        <p className="mt-1 text-xs font-semibold tracking-wider text-obsidian-muted uppercase">
-                                            {product.variant}
-                                        </p>
-                                    )}
-
-                                    <p className="mt-3 font-display text-3xl font-bold tabular-nums text-obsidian-orange-light">
-                                        {formatPrice(product.price_cents)}
-                                    </p>
-
-                                    {product.description && (
-                                        <p className="mt-2.5 text-sm leading-relaxed text-obsidian-subtle">
-                                            {product.description}
-                                        </p>
-                                    )}
                                 </div>
 
-                                <div className="mt-6">
+                                <div className="p-5 pt-5">
                                     {!user ? (
                                         <Link
                                             href="/login"
-                                            className="flex min-h-11 w-full cursor-pointer items-center justify-center rounded-xl border border-obsidian-orange/50 bg-obsidian-orange/12 px-4 py-2 text-sm font-semibold text-obsidian-orange-light transition-colors duration-150 hover:bg-obsidian-orange hover:text-obsidian focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-obsidian-orange motion-reduce:transition-none"
+                                            prefetch
+                                            cacheFor="30s"
+                                            className="flex h-10 w-full items-center justify-center rounded-lg border border-[#ededed]/[0.1] bg-[#232325] px-4 text-sm font-medium text-[#ededed] transition-colors duration-150 hover:border-[#ededed]/[0.2] hover:bg-[#2c2c2f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f97316]"
                                         >
                                             Sign in to add to cart
                                         </Link>
@@ -194,20 +171,20 @@ export default function StoreIndex({ products, counts, filters }: StoreIndexProp
                                                     <input type="hidden" name="product_id" value={product.id} />
                                                     <input type="hidden" name="quantity" value={1} />
                                                     {errors.quantity && (
-                                                        <p role="alert" className="mb-2 text-xs text-gym-danger">
+                                                        <p role="alert" className="mb-2 text-xs text-[#e5484d]">
                                                             {errors.quantity}
                                                         </p>
                                                     )}
                                                     <button
                                                         type="submit"
                                                         disabled={processing || outOfStock}
-                                                        className="min-h-11 w-full cursor-pointer rounded-xl bg-obsidian-orange px-4 py-2.5 text-sm font-bold tracking-wide text-obsidian shadow-lg shadow-obsidian-orange/25 transition-[background-color,box-shadow] duration-200 hover:bg-obsidian-orange-light hover:shadow-[0_0_22px_rgba(249,115,22,0.4)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-not-allowed disabled:opacity-45 disabled:shadow-none motion-reduce:transition-none"
+                                                        className="flex h-10 w-full cursor-pointer items-center justify-center rounded-lg bg-[#ededed] px-4 text-sm font-medium text-[#0f0f10] transition-[background-color,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-white active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f97316] disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none"
                                                     >
                                                         {outOfStock
-                                                            ? 'Out of Stock'
+                                                            ? 'Out of stock'
                                                             : processing
-                                                              ? 'Adding...'
-                                                              : 'Add to Cart'}
+                                                              ? 'Adding'
+                                                              : 'Add to cart'}
                                                     </button>
                                                 </>
                                             )}
@@ -215,9 +192,11 @@ export default function StoreIndex({ products, counts, filters }: StoreIndexProp
                                     ) : (
                                         <Link
                                             href="/personnel/inventory"
-                                            className="flex min-h-11 w-full cursor-pointer items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] px-4 py-2 text-sm font-semibold text-zinc-200 transition-colors duration-150 hover:border-obsidian-orange/50 hover:bg-white/[0.08] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-obsidian-orange"
+                                            prefetch
+                                            cacheFor="30s"
+                                            className="flex h-10 w-full items-center justify-center rounded-lg border border-[#ededed]/[0.1] bg-[#232325] px-4 text-sm font-medium text-[#ededed] transition-colors duration-150 hover:border-[#ededed]/[0.2] hover:bg-[#2c2c2f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f97316]"
                                         >
-                                            Manage in Inventory
+                                            Manage in inventory
                                         </Link>
                                     )}
                                 </div>
@@ -226,7 +205,7 @@ export default function StoreIndex({ products, counts, filters }: StoreIndexProp
                     })}
                 </section>
             )}
-        </>
+        </div>
     );
 
     if (user) {
@@ -243,24 +222,28 @@ export default function StoreIndex({ products, counts, filters }: StoreIndexProp
     }
 
     return (
-        <div className="min-h-screen bg-obsidian font-sans text-obsidian-ink selection:bg-obsidian-orange selection:text-obsidian">
+        <div className="min-h-screen bg-[#141415] font-sans text-[#ededed] selection:bg-[#f97316] selection:text-[#0f0f10]">
             <Head title={`${brandName} Products`} />
-            <header className="sticky top-0 z-20 border-b border-white/10 bg-obsidian/90 backdrop-blur-md">
-                <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6 lg:px-8">
+            <header className="sticky top-0 z-20 border-b border-[#ededed]/[0.08] bg-[#141415]/95 backdrop-blur-sm">
+                <div className="mx-auto flex h-14 max-w-[1440px] items-center justify-between gap-4 px-6 lg:px-8">
                     <Link
                         href="/"
-                        className="flex items-center gap-3 rounded-full pr-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-obsidian-orange"
+                        prefetch
+                        cacheFor="30s"
+                        className="flex items-center gap-2 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f97316]"
                     >
-                        <span className="flex size-10 items-center justify-center rounded-xl bg-obsidian-orange text-obsidian shadow-md shadow-obsidian-orange/25">
+                        <span
+                            aria-hidden="true"
+                            className="flex size-7 items-center justify-center rounded-md bg-[#f97316] text-[#0f0f10]"
+                        >
                             <svg
                                 viewBox="0 0 24 24"
                                 fill="none"
                                 stroke="currentColor"
-                                strokeWidth="2.3"
+                                strokeWidth="2"
                                 strokeLinecap="round"
                                 strokeLinejoin="round"
-                                className="size-5"
-                                aria-hidden="true"
+                                className="size-4"
                             >
                                 <path d="M6.5 6.5h11" />
                                 <path d="M6.5 17.5h11" />
@@ -271,33 +254,35 @@ export default function StoreIndex({ products, counts, filters }: StoreIndexProp
                                 <path d="M6.5 12h11" />
                             </svg>
                         </span>
-                        <span className="font-display text-2xl font-bold tracking-wider uppercase">{brandName}</span>
+                        <span className="text-base font-semibold tracking-[-0.01em] text-[#ededed]">{brandName}</span>
                     </Link>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-3">
                         <Link
                             href="/login"
-                            className="inline-flex min-h-11 items-center rounded-full border border-white/10 bg-white/[0.04] px-4 py-2 text-sm font-semibold text-zinc-200 transition-colors duration-150 hover:border-white/20 hover:bg-white/[0.08] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-obsidian-orange"
+                            prefetch
+                            cacheFor="30s"
+                            className="inline-flex h-9 items-center px-3 text-sm font-medium text-[#a1a1a6] transition-colors duration-150 hover:text-[#ededed] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f97316]"
                         >
-                            Sign In
+                            Sign in
                         </Link>
-                        <MagneticButton maxOffset={4}>
-                            <Link
-                                href="/register"
-                                className="inline-flex min-h-11 items-center rounded-full bg-obsidian-orange px-5 py-2 text-sm font-semibold text-obsidian shadow-md shadow-obsidian-orange/25 transition-[background-color,box-shadow] duration-200 hover:bg-obsidian-orange-light hover:shadow-[0_0_20px_rgba(249,115,22,0.45)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-                            >
-                                Join today
-                            </Link>
-                        </MagneticButton>
+                        <Link
+                            href="/register"
+                            prefetch
+                            cacheFor="30s"
+                            className="inline-flex h-9 items-center rounded-lg bg-[#f97316] px-4 text-sm font-medium text-[#0f0f10] transition-colors duration-150 hover:bg-[#fb923c] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ededed]"
+                        >
+                            Join today
+                        </Link>
                     </div>
                 </div>
             </header>
 
-            <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8">
+            <main className="mx-auto max-w-[1440px] px-6 py-6 lg:px-8 lg:py-8">
                 {status && (
                     <div
                         role="status"
-                        className="mb-6 rounded-xl border border-gym-accent/40 bg-gym-accent/12 px-4 py-3 text-sm font-medium text-gym-accent"
+                        className="mb-6 rounded-lg border border-[#4cc38a]/25 bg-[#4cc38a]/10 px-4 py-3 text-sm text-[#4cc38a]"
                     >
                         {status}
                     </div>

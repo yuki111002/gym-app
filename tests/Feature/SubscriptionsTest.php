@@ -32,6 +32,34 @@ class SubscriptionsTest extends TestCase
         $this->assertGreaterThanOrEqual(2, User::where('role', 'member')->count());
     }
 
+    public function test_seeded_packages_use_php_peso_prices_and_formatted_payloads_without_dollar_signs(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+
+        $expected = [
+            'Monthly Gym Membership' => [150000, '₱1,500.00'],
+            '3-Month Membership' => [390000, '₱3,900.00'],
+            '1-on-1 Coaching Package' => [450000, '₱4,500.00'],
+        ];
+
+        foreach ($expected as $name => [$cents, $formatted]) {
+            $pkg = ServicePackage::where('name', $name)->first();
+            $this->assertNotNull($pkg, "Missing seeded package: {$name}");
+            $this->assertSame($cents, $pkg->price_cents, "Unexpected peso price_cents for {$name}");
+            $this->assertSame($formatted, ServicePackage::formatPhp($pkg->price_cents));
+        }
+
+        $member = User::factory()->create();
+        $response = $this->actingAs($member)->get('/packages');
+
+        $response->assertOk();
+        $payload = (string) json_encode($response->viewData('page')['props'], JSON_UNESCAPED_UNICODE);
+        $this->assertStringContainsString('₱1,500.00', $payload);
+        $this->assertStringContainsString('₱3,900.00', $payload);
+        $this->assertStringContainsString('₱4,500.00', $payload);
+        $this->assertStringNotContainsString('$', $payload);
+    }
+
     public function test_member_can_view_only_active_service_packages(): void
     {
         $member = User::factory()->create();
@@ -72,7 +100,7 @@ class SubscriptionsTest extends TestCase
             );
     }
 
-    public function test_member_can_avail_a_package_and_see_pending_status_on_packages_page(): void
+    public function test_member_can_avail_a_package_and_see_full_pending_details_on_dashboard_and_packages(): void
     {
         $member = User::factory()->create();
         $package = ServicePackage::create([
@@ -80,7 +108,7 @@ class SubscriptionsTest extends TestCase
             'package_type' => 'membership',
             'description' => '90 days unlimited access',
             'duration_days' => 90,
-            'price_cents' => 12900,
+            'price_cents' => 390000,
             'is_active' => true,
         ]);
 
@@ -95,14 +123,130 @@ class SubscriptionsTest extends TestCase
         $this->assertNull($subscription->starts_at);
         $this->assertNull($subscription->ends_at);
 
+        foreach (['/dashboard' => 'Dashboard/Member', '/packages' => 'Packages/Index'] as $uri => $component) {
+            $this->actingAs($member)
+                ->get($uri)
+                ->assertOk()
+                ->assertInertia(fn (Assert $page) => $page
+                    ->component($component)
+                    ->where('subscription.id', $subscription->id)
+                    ->where('subscription.status', 'pending')
+                    ->where('subscription.can_cancel', true)
+                    ->where('subscription.starts_at', null)
+                    ->where('subscription.expires_at', null)
+                    ->where('subscription.requested_at', fn ($val) => is_string($val) && $val !== '')
+                    ->where('subscription.package.name', '3-Month Membership')
+                    ->where('subscription.package.type', 'membership')
+                    ->where('subscription.package.price', '₱3,900.00')
+                    ->where('subscription.package.duration_days', 90)
+                    ->where('subscription.package.description', '90 days unlimited access')
+                    ->has('subscription.package.perks', 5)
+                    ->where('subscription.package.perks.0', fn (string $perk) => $perk !== '' && ! str_contains($perk, '$'))
+                );
+        }
+    }
+
+    public function test_member_can_cancel_own_pending_subscription_and_request_a_new_plan_immediately(): void
+    {
+        $member = User::factory()->create();
+        $monthly = ServicePackage::create([
+            'name' => 'Monthly Gym Membership',
+            'package_type' => 'membership',
+            'description' => '30 days floor access',
+            'duration_days' => 30,
+            'price_cents' => 150000,
+            'is_active' => true,
+        ]);
+        $coaching = ServicePackage::create([
+            'name' => '1-on-1 Coaching Package',
+            'package_type' => 'coaching',
+            'description' => 'Personal training sessions',
+            'duration_days' => 30,
+            'price_cents' => 450000,
+            'is_active' => true,
+        ]);
+
+        $pending = Subscription::create([
+            'user_id' => $member->id,
+            'service_package_id' => $monthly->id,
+            'status' => 'pending',
+        ]);
+
         $this->actingAs($member)
-            ->get('/packages')
+            ->from('/packages')
+            ->delete("/subscriptions/{$pending->id}")
+            ->assertRedirect('/packages')
+            ->assertSessionHas('status');
+
+        $this->assertSame('cancelled', $pending->fresh()->status);
+
+        $this->actingAs($member)
+            ->get('/dashboard')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('Packages/Index')
-                ->where('subscription.status', 'pending')
-                ->where('subscription.package_name', '3-Month Membership')
+                ->component('Dashboard/Member')
+                ->where('subscription', null)
             );
+
+        $this->actingAs($member)
+            ->post('/subscriptions', ['service_package_id' => $coaching->id])
+            ->assertRedirect('/dashboard');
+
+        $this->actingAs($member)
+            ->get('/dashboard')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Dashboard/Member')
+                ->where('subscription.status', 'pending')
+                ->where('subscription.package.name', '1-on-1 Coaching Package')
+                ->where('subscription.can_cancel', true)
+            );
+    }
+
+    public function test_member_cannot_cancel_active_subscription_or_another_members_subscription(): void
+    {
+        $member = User::factory()->create();
+        $otherMember = User::factory()->create();
+        $package = ServicePackage::create([
+            'name' => 'Monthly Gym Membership',
+            'package_type' => 'membership',
+            'duration_days' => 30,
+            'price_cents' => 150000,
+            'is_active' => true,
+        ]);
+
+        $activeSub = Subscription::create([
+            'user_id' => $member->id,
+            'service_package_id' => $package->id,
+            'status' => 'active',
+            'starts_at' => now(),
+            'ends_at' => now()->addDays(30),
+        ]);
+
+        $otherPendingSub = Subscription::create([
+            'user_id' => $otherMember->id,
+            'service_package_id' => $package->id,
+            'status' => 'pending',
+        ]);
+
+        $this->actingAs($member)
+            ->get('/dashboard')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('subscription.status', 'active')
+                ->where('subscription.can_cancel', false)
+            );
+
+        $this->actingAs($member)
+            ->delete("/subscriptions/{$activeSub->id}")
+            ->assertForbidden();
+
+        $this->actingAs($member)
+            ->delete("/subscriptions/{$otherPendingSub->id}")
+            ->assertForbidden();
+
+        $this->assertSame('active', $activeSub->fresh()->status);
+        $this->assertSame('pending', $otherPendingSub->fresh()->status);
     }
 
     public function test_member_cannot_avail_an_inactive_package(): void

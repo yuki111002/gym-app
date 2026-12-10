@@ -12,6 +12,33 @@ class ServicePackage extends Model
     public const CATALOG_CACHE_TTL_SECONDS = 300;
 
     /**
+     * @var array<string, list<string>>
+     */
+    public const DEFAULT_PERKS = [
+        '1-on-1 Coaching Package' => [
+            '4x private 60-minute 1-on-1 coaching sessions (weekly)',
+            'Custom strength/hypertrophy program & macro targets',
+            'Full 30-day access to strength floor, free weights & cardio zone',
+            'Bi-weekly body composition & progress check-ins',
+            'Direct coach form feedback & workout log reviews',
+        ],
+        'Monthly Gym Membership' => [
+            'Unlimited 30-day access to strength floor, racks & cardio zone',
+            'Daily rotating QR attendance check-in pass',
+            'Locker room, shower & changing area access',
+            'Member access to front-desk merch & supplement pickup',
+            'Flexible renewal — upgrade or pause anytime',
+        ],
+        '3-Month Membership' => [
+            'Full unlimited gym floor & equipment access for 90 days',
+            'Save ₱600 compared to three separate monthly plans',
+            '1x complimentary initial fitness & movement assessment',
+            'Daily rotating QR attendance check-in pass',
+            '1x complimentary guest day pass per month',
+        ],
+    ];
+
+    /**
      * @var list<string>
      */
     protected $fillable = [
@@ -29,6 +56,27 @@ class ServicePackage extends Model
         static::deleted(static fn (): bool => self::flushCatalogCache());
     }
 
+    public static function formatPhp(int $priceCents): string
+    {
+        return '₱'.number_format($priceCents / 100, 2);
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function perksFor(string $name, ?string $description = null): array
+    {
+        if (isset(self::DEFAULT_PERKS[$name])) {
+            return self::DEFAULT_PERKS[$name];
+        }
+
+        return array_values(array_filter([
+            $description,
+            'Full strength floor & cardio access',
+            'Daily rotating QR attendance check-in pass',
+        ]));
+    }
+
     /**
      * @return list<array{
      *     id: int,
@@ -37,6 +85,8 @@ class ServicePackage extends Model
      *     description: string|null,
      *     duration_days: int,
      *     price_cents: int,
+     *     price: string,
+     *     perks: list<string>,
      *     is_active: bool
      * }>
      */
@@ -59,6 +109,8 @@ class ServicePackage extends Model
                     'description' => $pkg->description,
                     'duration_days' => $pkg->duration_days,
                     'price_cents' => $pkg->price_cents,
+                    'price' => self::formatPhp($pkg->price_cents),
+                    'perks' => self::perksFor($pkg->name, $pkg->description),
                     'is_active' => $pkg->is_active,
                 ])
                 ->all(),

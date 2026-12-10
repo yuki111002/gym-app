@@ -679,6 +679,29 @@
     inline-size: min(18rem, 84dvw);
 }
 
+/* Native modal dialog scroll containment and graphite backdrop (modern-web-guidance: dialog) */
+.portal-dialog {
+    margin: auto;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    max-inline-size: min(34rem, calc(100dvw - 2rem));
+    inline-size: 100%;
+    max-block-size: calc(100dvh - 2rem);
+    overflow: visible;
+}
+
+.portal-dialog:modal {
+    overscroll-behavior: contain;
+}
+
+.portal-dialog::backdrop {
+    background: rgb(9 9 11 / 0.72);
+    overflow: hidden;
+    overscroll-behavior: contain;
+}
+
 @media (forced-colors: active) {
     .obsidian-header .nav-active-indicator {
         display: none;

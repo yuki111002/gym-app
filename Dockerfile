@@ -31,7 +31,6 @@ COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 ENV APP_ENV=production \
     APP_DEBUG=false \
     DB_CONNECTION=pgsql \
-    DB_PERSISTENT=true \
     OCTANE_SERVER=frankenphp \
     SESSION_DRIVER=cookie \
     SESSION_EXPIRE_ON_CLOSE=true \

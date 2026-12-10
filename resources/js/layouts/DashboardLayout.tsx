@@ -65,26 +65,28 @@ export default function DashboardLayout({
 
     function renderSidebar(isMobileDrawer: boolean) {
         return (
-            <div className="flex h-full flex-col justify-between bg-zinc-950 text-obsidian-ink">
+            <div className="flex h-full flex-col justify-between bg-[#0f0f10] text-[#ededed]">
                 <div>
-                    <div className="flex items-center justify-between border-b border-white/10 px-5 py-4.5">
+                    <div className="flex h-14 items-center justify-between border-b border-[#ededed]/[0.08] px-4">
                         <Link
                             href={homeHref}
                             prefetch
                             cacheFor="30s"
                             onClick={isMobileDrawer ? () => setMobileMenuOpen(false) : undefined}
-                            className="group flex min-w-0 items-center gap-3 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-obsidian-orange"
+                            className="flex min-w-0 items-center gap-2 rounded-lg px-1 py-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f97316]"
                         >
-                            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-obsidian-orange text-obsidian shadow-md shadow-obsidian-orange/25 transition-colors duration-200 group-hover:bg-obsidian-orange-light motion-reduce:transition-none">
+                            <span
+                                aria-hidden="true"
+                                className="flex size-7 shrink-0 items-center justify-center rounded-md bg-[#f97316] text-[#0f0f10]"
+                            >
                                 <svg
                                     viewBox="0 0 24 24"
                                     fill="none"
                                     stroke="currentColor"
-                                    strokeWidth="2.3"
+                                    strokeWidth="2"
                                     strokeLinecap="round"
                                     strokeLinejoin="round"
-                                    className="size-5"
-                                    aria-hidden="true"
+                                    className="size-4"
                                 >
                                     <path d="M6.5 6.5h11" />
                                     <path d="M6.5 17.5h11" />
@@ -95,7 +97,7 @@ export default function DashboardLayout({
                                     <path d="M6.5 12h11" />
                                 </svg>
                             </span>
-                            <span className="truncate font-display text-2xl font-bold leading-none tracking-wider text-obsidian-ink uppercase">
+                            <span className="truncate text-base font-semibold tracking-[-0.01em] text-[#ededed]">
                                 {brandName}
                             </span>
                         </Link>
@@ -105,17 +107,17 @@ export default function DashboardLayout({
                                 type="button"
                                 autoFocus
                                 onClick={() => setMobileMenuOpen(false)}
-                                className="inline-flex size-11 cursor-pointer items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-zinc-300 transition-colors duration-150 hover:border-white/20 hover:bg-white/[0.08] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-obsidian-orange lg:hidden"
+                                className="inline-flex size-10 cursor-pointer items-center justify-center rounded-lg border border-[#ededed]/[0.08] bg-[#19191b] text-[#a1a1a6] transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[#ededed]/[0.16] hover:text-[#ededed] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f97316] lg:hidden"
                                 aria-label="Close navigation menu"
                             >
                                 <svg
                                     viewBox="0 0 24 24"
                                     fill="none"
                                     stroke="currentColor"
-                                    strokeWidth="2"
+                                    strokeWidth="1.5"
                                     strokeLinecap="round"
                                     strokeLinejoin="round"
-                                    className="size-5"
+                                    className="size-4"
                                     aria-hidden="true"
                                 >
                                     <path d="M18 6 6 18" />
@@ -125,106 +127,111 @@ export default function DashboardLayout({
                         )}
                     </div>
 
-                    <nav aria-label={`${portalLabel} navigation`} className="flex flex-col gap-1.5 px-3 py-5">
-                        {navItems.map((item) => {
-                            const active = item.id === activeSection;
-                            const classes = `group relative flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-xl px-3.5 py-2.5 text-left text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-obsidian-orange motion-reduce:transition-none ${
-                                active
-                                    ? 'bg-white/[0.07] font-semibold text-white ring-1 ring-obsidian-orange/35 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
-                                    : 'text-obsidian-muted hover:bg-white/[0.04] hover:text-white'
-                            }`;
+                    <div className="px-3 pt-5 pb-2">
+                        <p className="px-2 pb-2 text-xs font-normal text-[#85858b]">
+                            {isMember ? 'Member floor' : portalLabel}
+                        </p>
+                        <nav aria-label={`${portalLabel} navigation`} className="flex flex-col gap-1">
+                            {navItems.map((item) => {
+                                const active = item.id === activeSection;
+                                const classes = `group relative flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 text-left text-sm transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f97316] lg:min-h-9 motion-reduce:transition-none ${
+                                    active
+                                        ? 'bg-[#232325] font-medium text-[#ededed] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
+                                        : 'font-normal text-[#a1a1a6] hover:bg-[#19191b] hover:text-[#ededed]'
+                                }`;
 
-                            const inner = (
-                                <>
-                                    {active && (
-                                        <span
-                                            aria-hidden="true"
-                                            className="absolute inset-y-2 left-0 w-1 rounded-r-full bg-obsidian-orange shadow-[0_0_10px_rgba(249,115,22,0.75)]"
-                                        />
-                                    )}
-                                    <span className="flex min-w-0 items-center gap-3">
-                                        <span
-                                            className={`shrink-0 transition-colors duration-150 ${
-                                                active
-                                                    ? 'text-obsidian-orange-light'
-                                                    : 'text-zinc-400 group-hover:text-obsidian-orange-light'
-                                            }`}
-                                        >
-                                            {item.icon}
-                                        </span>
-                                        <span className="truncate">{item.label}</span>
-                                    </span>
-                                    {item.id === 'cart' && isMember && cartCount > 0 ? (
-                                        <span
-                                            aria-hidden="true"
-                                            className="shrink-0 rounded-full bg-obsidian-orange px-2 py-0.5 text-[11px] font-bold tabular-nums text-obsidian"
-                                        >
-                                            {cartCount}
-                                        </span>
-                                    ) : (
-                                        item.badge && (
-                                            <span className="shrink-0 rounded-full border border-white/10 bg-white/[0.05] px-2 py-0.5 text-[11px] font-semibold tracking-wide text-zinc-300 uppercase">
-                                                {item.badge}
+                                const inner = (
+                                    <>
+                                        {active && (
+                                            <span
+                                                aria-hidden="true"
+                                                className="absolute inset-y-2 left-0 w-0.5 rounded-r bg-[#f97316]"
+                                            />
+                                        )}
+                                        <span className="flex min-w-0 items-center gap-2.5">
+                                            <span
+                                                className={`flex w-4 shrink-0 items-center justify-center transition-colors duration-150 ${
+                                                    active
+                                                        ? 'text-[#ededed]'
+                                                        : 'text-[#85858b] group-hover:text-[#a1a1a6]'
+                                                }`}
+                                            >
+                                                {item.icon}
                                             </span>
-                                        )
-                                    )}
-                                </>
-                            );
+                                            <span className="truncate">{item.label}</span>
+                                        </span>
+                                        {item.id === 'cart' && isMember && cartCount > 0 ? (
+                                            <span
+                                                aria-hidden="true"
+                                                className="shrink-0 rounded bg-[#f97316] px-1.5 py-0.5 font-mono text-xs font-medium tabular-nums text-[#0f0f10]"
+                                            >
+                                                {cartCount}
+                                            </span>
+                                        ) : (
+                                            item.badge && (
+                                                <span className="shrink-0 font-mono text-xs text-[#85858b]">
+                                                    {item.badge}
+                                                </span>
+                                            )
+                                        )}
+                                    </>
+                                );
 
-                            if (item.href) {
+                                if (item.href) {
+                                    return (
+                                        <Link
+                                            key={item.id}
+                                            href={item.href}
+                                            prefetch
+                                            cacheFor="30s"
+                                            onClick={() => setMobileMenuOpen(false)}
+                                            aria-current={active ? 'page' : undefined}
+                                            className={classes}
+                                        >
+                                            {inner}
+                                        </Link>
+                                    );
+                                }
+
                                 return (
-                                    <Link
+                                    <button
                                         key={item.id}
-                                        href={item.href}
-                                        prefetch
-                                        cacheFor="30s"
-                                        onClick={() => setMobileMenuOpen(false)}
+                                        type="button"
+                                        onClick={() => handleSelect(item.id)}
                                         aria-current={active ? 'page' : undefined}
                                         className={classes}
                                     >
                                         {inner}
-                                    </Link>
+                                    </button>
                                 );
-                            }
-
-                            return (
-                                <button
-                                    key={item.id}
-                                    type="button"
-                                    onClick={() => handleSelect(item.id)}
-                                    aria-current={active ? 'page' : undefined}
-                                    className={classes}
-                                >
-                                    {inner}
-                                </button>
-                            );
-                        })}
-                    </nav>
+                            })}
+                        </nav>
+                    </div>
                 </div>
 
-                <div className="border-t border-white/10 p-4">
+                <div className="border-t border-[#ededed]/[0.08] p-4">
                     <Form action="/logout" method="post">
                         {({ processing }) => (
                             <button
                                 type="submit"
                                 disabled={processing}
-                                className="flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-2 text-sm font-semibold text-zinc-200 transition-colors duration-150 hover:border-obsidian-orange/50 hover:bg-white/[0.08] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-obsidian-orange disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none"
+                                className="flex h-9 w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-[#ededed]/[0.08] bg-[#19191b] px-3 text-sm font-medium text-[#a1a1a6] transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[#ededed]/[0.16] hover:bg-[#232325] hover:text-[#ededed] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f97316] disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none"
                             >
                                 <svg
                                     viewBox="0 0 24 24"
                                     fill="none"
                                     stroke="currentColor"
-                                    strokeWidth="2"
+                                    strokeWidth="1.5"
                                     strokeLinecap="round"
                                     strokeLinejoin="round"
-                                    className="size-4"
+                                    className="size-4 shrink-0"
                                     aria-hidden="true"
                                 >
                                     <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
                                     <polyline points="16 17 21 12 16 7" />
                                     <line x1="21" x2="9" y1="12" y2="12" />
                                 </svg>
-                                <span>{processing ? 'Signing out...' : 'Sign out'}</span>
+                                <span>{processing ? 'Signing out' : 'Sign out'}</span>
                             </button>
                         )}
                     </Form>
@@ -234,11 +241,11 @@ export default function DashboardLayout({
     }
 
     return (
-        <div className="min-h-screen bg-obsidian font-sans text-obsidian-ink selection:bg-obsidian-orange selection:text-obsidian">
+        <div className="min-h-screen bg-[#141415] font-sans text-[#ededed] selection:bg-[#f97316] selection:text-[#0f0f10]">
             <Head title={title} />
 
             {/* Desktop fixed sidebar */}
-            <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 border-r border-white/10 lg:flex lg:flex-col">
+            <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 border-r border-[#ededed]/[0.08] lg:flex lg:flex-col">
                 {renderSidebar(false)}
             </aside>
 
@@ -253,15 +260,15 @@ export default function DashboardLayout({
             >
                 <div
                     ref={sheetRef}
-                    className="obsidian-drawer-sheet flex flex-col overflow-y-auto border-r border-white/10 shadow-2xl shadow-black/80"
+                    className="obsidian-drawer-sheet flex flex-col overflow-y-auto border-r border-[#ededed]/[0.08] bg-[#0f0f10]"
                 >
                     {renderSidebar(true)}
                 </div>
             </dialog>
 
             <div className="flex min-h-screen flex-col lg:pl-64">
-                <header className="sticky top-0 z-20 border-b border-white/10 bg-obsidian/90 backdrop-blur-md">
-                    <div className="mx-auto flex w-full max-w-[1400px] items-center justify-between gap-4 px-6 py-3.5 lg:px-10">
+                <header className="sticky top-0 z-20 border-b border-[#ededed]/[0.08] bg-[#141415]/95 backdrop-blur-sm">
+                    <div className="mx-auto flex h-14 w-full max-w-[1440px] items-center justify-between gap-4 px-6 lg:px-8">
                         <div className="flex min-w-0 items-center gap-3">
                             <button
                                 type="button"
@@ -269,16 +276,16 @@ export default function DashboardLayout({
                                 aria-expanded={mobileMenuOpen}
                                 aria-controls="mobile-dashboard-nav"
                                 aria-label="Open navigation menu"
-                                className="inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-obsidian-ink transition-colors duration-150 hover:border-obsidian-orange/50 hover:bg-white/[0.08] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-obsidian-orange lg:hidden"
+                                className="inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-[#ededed]/[0.08] bg-[#19191b] text-[#ededed] transition-colors duration-150 hover:border-[#ededed]/[0.16] hover:bg-[#232325] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f97316] lg:hidden"
                             >
                                 <svg
                                     viewBox="0 0 24 24"
                                     fill="none"
                                     stroke="currentColor"
-                                    strokeWidth="2"
+                                    strokeWidth="1.5"
                                     strokeLinecap="round"
                                     strokeLinejoin="round"
-                                    className="size-5"
+                                    className="size-4"
                                     aria-hidden="true"
                                 >
                                     <line x1="4" x2="20" y1="6" y2="6" />
@@ -286,7 +293,7 @@ export default function DashboardLayout({
                                     <line x1="4" x2="20" y1="18" y2="18" />
                                 </svg>
                             </button>
-                            <h1 className="truncate font-display text-2xl font-bold tracking-wide text-obsidian-ink uppercase sm:text-3xl">
+                            <h1 className="truncate text-lg font-medium tracking-[-0.01em] text-[#ededed] sm:text-xl">
                                 {title}
                             </h1>
                         </div>
@@ -304,20 +311,20 @@ export default function DashboardLayout({
                                             cacheFor="30s"
                                             aria-current={isCartPage ? 'page' : undefined}
                                             aria-label={`Cart (${cartCount} ${cartCount === 1 ? 'item' : 'items'})`}
-                                            className={`inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-xl border px-3.5 py-2 text-sm font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-obsidian-orange motion-reduce:transition-none ${
+                                            className={`inline-flex h-9 shrink-0 cursor-pointer items-center gap-2 rounded-lg border px-3 text-sm font-medium transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f97316] motion-reduce:transition-none ${
                                                 isCartPage
-                                                    ? 'border-obsidian-orange/50 bg-obsidian-orange/15 text-obsidian-orange-light'
-                                                    : 'border-white/10 bg-white/[0.04] text-zinc-200 hover:border-obsidian-orange/50 hover:bg-white/[0.08] hover:text-white'
+                                                    ? 'border-[#ededed]/[0.16] bg-[#232325] text-[#ededed]'
+                                                    : 'border-[#ededed]/[0.08] bg-[#19191b] text-[#a1a1a6] hover:border-[#ededed]/[0.16] hover:bg-[#232325] hover:text-[#ededed]'
                                             }`}
                                         >
                                             <svg
                                                 viewBox="0 0 24 24"
                                                 fill="none"
                                                 stroke="currentColor"
-                                                strokeWidth="2"
+                                                strokeWidth="1.5"
                                                 strokeLinecap="round"
                                                 strokeLinejoin="round"
-                                                className="size-4 shrink-0 text-obsidian-orange-light"
+                                                className="size-4 shrink-0"
                                                 aria-hidden="true"
                                             >
                                                 <circle cx="8" cy="21" r="1" />
@@ -327,10 +334,8 @@ export default function DashboardLayout({
                                             <span className="hidden sm:inline">Cart</span>
                                             <span
                                                 aria-hidden="true"
-                                                className={`rounded-full px-2 py-0.5 text-xs font-bold tabular-nums ${
-                                                    cartCount > 0
-                                                        ? 'bg-obsidian-orange text-obsidian'
-                                                        : 'bg-white/10 text-zinc-300'
+                                                className={`font-mono text-xs tabular-nums ${
+                                                    cartCount > 0 ? 'font-medium text-[#f97316]' : 'text-[#85858b]'
                                                 }`}
                                             >
                                                 {cartCount}
@@ -338,14 +343,14 @@ export default function DashboardLayout({
                                         </Link>
                                     </>
                                 )}
-                                <div className="flex shrink-0 items-center gap-2.5">
+                                <div className="flex shrink-0 items-center gap-2 border-l border-[#ededed]/[0.08] pl-3">
                                     <span
                                         aria-hidden="true"
-                                        className="flex size-8 items-center justify-center rounded-full border border-obsidian-orange/35 bg-obsidian-orange/15 text-xs font-bold tracking-wide text-obsidian-orange-light"
+                                        className="flex size-7 items-center justify-center rounded-md border border-[#ededed]/[0.08] bg-[#232325] font-mono text-xs font-medium text-[#ededed]"
                                     >
                                         {getUserInitials(user.name)}
                                     </span>
-                                    <span className="max-w-44 truncate text-sm font-medium text-obsidian-ink">
+                                    <span className="hidden max-w-40 truncate text-sm font-normal text-[#ededed] sm:inline">
                                         {user.name}
                                     </span>
                                 </div>
@@ -354,13 +359,13 @@ export default function DashboardLayout({
                     </div>
                 </header>
 
-                <main className="mx-auto w-full max-w-[1400px] flex-1 px-6 py-6 lg:px-10">
+                <main className="mx-auto w-full max-w-[1440px] flex-1 px-6 py-6 lg:px-8 lg:py-8">
                     {status && (
                         <div
                             role="status"
-                            className="mb-6 flex items-center gap-3 rounded-xl border border-gym-accent/40 bg-gym-accent/12 px-4 py-3 text-sm font-medium text-gym-accent"
+                            className="mb-6 flex items-center gap-2.5 rounded-lg border border-[#4cc38a]/25 bg-[#4cc38a]/10 px-4 py-3 text-sm font-normal text-[#4cc38a]"
                         >
-                            <span className="size-2 shrink-0 rounded-full bg-gym-accent" aria-hidden="true" />
+                            <span className="size-1.5 shrink-0 rounded-full bg-[#4cc38a]" aria-hidden="true" />
                             <span>{status}</span>
                         </div>
                     )}

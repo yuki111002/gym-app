@@ -25,13 +25,20 @@ class HandleInertiaRequests extends Middleware
     {
         Inertia::encryptHistory();
 
+        $user = $request->user();
+
         return [
             ...parent::share($request),
             'name' => config('app.name'),
             'status' => fn () => $request->session()->get('status'),
             'cart_count' => fn () => $this->cart->count($request->session()),
             'auth' => [
-                'user' => $request->user(),
+                'user' => $user ? [
+                    'id' => $user->id,
+                    'name' => $user->name,
+                    'email' => $user->email,
+                    'role' => $user->role,
+                ] : null,
             ],
         ];
     }

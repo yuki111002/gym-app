@@ -1,14 +1,9 @@
 import { Form, router } from '@inertiajs/react';
 
 import DashboardLayout from '@/layouts/DashboardLayout';
+import { formatPhp } from '@/lib/currency';
 import { personnelNavItems } from '@/pages/Dashboard/Personnel';
-import {
-    type AppliedOrderFilters,
-    type OrderStatusCounts,
-    type PersonnelOrderRow,
-    formatDateTime,
-    formatPrice,
-} from '@/types/auth';
+import { type AppliedOrderFilters, type OrderStatusCounts, type PersonnelOrderRow, formatDateTime } from '@/types/auth';
 
 interface PersonnelOrdersProps {
     orders: PersonnelOrderRow[];
@@ -182,7 +177,7 @@ export default function PersonnelOrders({ orders, counts, filters }: PersonnelOr
                                     </ul>
                                     <div className="mt-3 flex items-center justify-between border-t border-gym-border pt-3">
                                         <span className="font-display text-xl font-bold tabular-nums text-gym-primary">
-                                            {formatPrice(order.total_cents)}
+                                            {formatPhp(order.total_cents)}
                                         </span>
                                         <OrderActions order={order} />
                                     </div>
@@ -228,7 +223,7 @@ export default function PersonnelOrders({ orders, counts, filters }: PersonnelOr
                                                 </ul>
                                             </td>
                                             <td className="px-4 py-3.5 align-top font-display text-xl font-bold tabular-nums text-gym-primary">
-                                                {formatPrice(order.total_cents)}
+                                                {formatPhp(order.total_cents)}
                                             </td>
                                             <td className="px-4 py-3.5 align-top">
                                                 <span

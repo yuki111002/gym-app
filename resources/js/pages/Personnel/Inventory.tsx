@@ -1,8 +1,9 @@
 import { Form, router } from '@inertiajs/react';
 
 import DashboardLayout from '@/layouts/DashboardLayout';
+import { formatPhp } from '@/lib/currency';
 import { personnelNavItems } from '@/pages/Dashboard/Personnel';
-import { type AppliedStoreFilters, type CategoryCounts, type ProductItem, formatPrice } from '@/types/auth';
+import type { AppliedStoreFilters, CategoryCounts, ProductItem } from '@/types/auth';
 
 interface PersonnelInventoryProps {
     products: ProductItem[];
@@ -95,7 +96,7 @@ export default function PersonnelInventory({ products, counts, filters }: Person
                                         {product.name}
                                     </h3>
                                     <p className="text-xs text-gym-subtle">
-                                        {formatPrice(product.price_cents)}
+                                        {formatPhp(product.price_cents)}
                                         {product.variant && ` · ${product.variant}`}
                                     </p>
                                 </div>
