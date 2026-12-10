@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\UpdateInventoryRequest;
 use App\Models\Product;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -41,14 +42,10 @@ class PersonnelInventoryController extends Controller
         ]);
     }
 
-    public function update(Request $request, Product $product): RedirectResponse
+    public function update(UpdateInventoryRequest $request, Product $product): RedirectResponse
     {
-        $validated = $request->validate([
-            'stock' => ['required', 'integer', 'min:0'],
-        ]);
-
         $product->update([
-            'stock' => (int) $validated['stock'],
+            'stock' => (int) $request->validated('stock'),
             'is_active' => $request->boolean('is_active'),
         ]);
 

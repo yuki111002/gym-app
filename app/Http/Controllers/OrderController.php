@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\CheckoutOrderRequest;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
@@ -47,13 +48,9 @@ class OrderController extends Controller
         ]);
     }
 
-    public function store(Request $request, CartService $cart): RedirectResponse
+    public function store(CheckoutOrderRequest $request, CartService $cart): RedirectResponse
     {
-        $validated = $request->validate([
-            'items' => ['sometimes', 'array'],
-            'items.*.product_id' => ['required', 'integer'],
-            'items.*.quantity' => ['required', 'integer', 'min:1'],
-        ]);
+        $validated = $request->validated();
 
         $rawEntries = ! empty($validated['items'])
             ? $validated['items']

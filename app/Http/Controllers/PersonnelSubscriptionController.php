@@ -2,33 +2,36 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\UpdateSubscriptionStatusRequest;
 use App\Models\ServicePackage;
 use App\Models\Subscription;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class PersonnelSubscriptionController extends Controller
 {
-    public function update(Request $request, Subscription $subscription): RedirectResponse
+    public function update(UpdateSubscriptionStatusRequest $request, Subscription $subscription): RedirectResponse
     {
-        $validated = $request->validate([
-            'status' => ['required', 'string', 'in:active,expired'],
-        ]);
+        $status = $request->validated('status');
 
-        if ($validated['status'] === 'active') {
-            $package = ServicePackage::findOrFail($subscription->service_package_id);
-            $now = now();
+        if ($status === 'active') {
+            DB::transaction(function () use ($subscription): void {
+                $package = ServicePackage::findOrFail($subscription->service_package_id);
+                $now = now();
 
-            $subscription->update([
-                'status' => 'active',
-                'starts_at' => $now,
-                'ends_at' => $now->copy()->addDays($package->duration_days),
-            ]);
+                $subscription->update([
+                    'status' => 'active',
+                    'starts_at' => $now,
+                    'ends_at' => $now->copy()->addDays($package->duration_days),
+                ]);
+            });
 
             return back()->with('status', 'Subscription approved and activated.');
         }
 
-        $subscription->update(['status' => 'expired']);
+        DB::transaction(function () use ($subscription): void {
+            $subscription->update(['status' => 'expired']);
+        });
 
         return back()->with('status', 'Subscription marked as expired.');
     }

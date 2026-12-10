@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\UpdateOrderStatusRequest;
 use App\Models\Order;
 use App\Models\OrderItem;
 use Illuminate\Http\RedirectResponse;
@@ -69,14 +70,12 @@ class PersonnelOrderController extends Controller
         ]);
     }
 
-    public function update(Request $request, Order $order): RedirectResponse
+    public function update(UpdateOrderStatusRequest $request, Order $order): RedirectResponse
     {
-        $validated = $request->validate([
-            'status' => ['required', 'string', 'in:pending,paid,picked_up,cancelled'],
-        ]);
+        $status = $request->validated('status');
 
-        $order->update(['status' => $validated['status']]);
+        $order->update(['status' => $status]);
 
-        return back()->with('status', "Order #{$order->id} updated to {$validated['status']}.");
+        return back()->with('status', "Order #{$order->id} updated to {$status}.");
     }
 }

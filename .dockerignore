@@ -25,8 +25,14 @@ test-results/
 .phpunit.result.cache
 *.md
 
-# Runtime storage & local logs
-storage/
+# Runtime storage contents (keep storage/ directory structure for COPY)
+storage/logs/*
+!storage/logs/.gitignore
+storage/framework/cache/data/*
+storage/framework/sessions/*
+storage/framework/views/*
+storage/framework/testing/*
+storage/*.key
 *.log
 
 # IDE & OS artifacts

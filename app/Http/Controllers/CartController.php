@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\AddToCartRequest;
+use App\Http\Requests\UpdateCartItemRequest;
 use App\Models\Product;
 use App\Services\CartService;
 use Illuminate\Http\RedirectResponse;
@@ -57,12 +59,9 @@ class CartController extends Controller
         ]);
     }
 
-    public function store(Request $request, CartService $cart): RedirectResponse
+    public function store(AddToCartRequest $request, CartService $cart): RedirectResponse
     {
-        $validated = $request->validate([
-            'product_id' => ['required', 'integer', 'exists:products,id'],
-            'quantity' => ['required', 'integer', 'min:1'],
-        ]);
+        $validated = $request->validated();
 
         $product = Product::findOrFail($validated['product_id']);
 
@@ -102,13 +101,9 @@ class CartController extends Controller
         return back()->with('status', "Added {$product->name} to your cart.");
     }
 
-    public function update(Request $request, Product $product, CartService $cart): RedirectResponse
+    public function update(UpdateCartItemRequest $request, Product $product, CartService $cart): RedirectResponse
     {
-        $validated = $request->validate([
-            'quantity' => ['required', 'integer', 'min:0'],
-        ]);
-
-        $quantity = (int) $validated['quantity'];
+        $quantity = (int) $request->validated('quantity');
         $entries = $cart->read($request->session());
 
         if ($quantity === 0) {

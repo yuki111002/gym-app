@@ -2,33 +2,35 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StoreSubscriptionRequest;
 use App\Models\ServicePackage;
 use App\Models\Subscription;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class SubscriptionController extends Controller
 {
-    public function store(Request $request): RedirectResponse
+    public function store(StoreSubscriptionRequest $request): RedirectResponse
     {
-        $validated = $request->validate([
-            'service_package_id' => ['required', 'integer', 'exists:service_packages,id'],
-        ]);
+        $packageId = (int) $request->validated('service_package_id');
+        $userId = $request->user()->id;
 
-        $package = ServicePackage::findOrFail($validated['service_package_id']);
+        DB::transaction(function () use ($packageId, $userId): void {
+            $package = ServicePackage::findOrFail($packageId);
 
-        if (! $package->is_active) {
-            throw ValidationException::withMessages([
-                'service_package_id' => 'This package is no longer available.',
+            if (! $package->is_active) {
+                throw ValidationException::withMessages([
+                    'service_package_id' => 'This package is no longer available.',
+                ]);
+            }
+
+            Subscription::create([
+                'user_id' => $userId,
+                'service_package_id' => $package->id,
+                'status' => 'pending',
             ]);
-        }
-
-        Subscription::create([
-            'user_id' => $request->user()->id,
-            'service_package_id' => $package->id,
-            'status' => 'pending',
-        ]);
+        });
 
         return redirect('/dashboard')->with(
             'status',
