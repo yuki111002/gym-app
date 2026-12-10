@@ -11,26 +11,7 @@ class StoreController extends Controller
 {
     public function index(Request $request): Response
     {
-        $allProducts = Product::query()
-            ->select(['id', 'name', 'category', 'description', 'price_cents', 'stock', 'variant', 'image_url', 'is_active'])
-            ->where('is_active', true)
-            ->orderBy('category')
-            ->orderBy('name')
-            ->orderBy('id')
-            ->get()
-            ->map(function (Product $product): array {
-                return [
-                    'id' => $product->id,
-                    'name' => $product->name,
-                    'category' => $product->category,
-                    'description' => $product->description,
-                    'price_cents' => $product->price_cents,
-                    'stock' => $product->stock,
-                    'variant' => $product->variant,
-                    'image_url' => $product->resolvedImageUrl(),
-                    'is_active' => $product->is_active,
-                ];
-            });
+        $allProducts = collect(Product::activeCatalog());
 
         $counts = [
             'all' => $allProducts->count(),
@@ -45,8 +26,8 @@ class StoreController extends Controller
         };
 
         $products = $category === 'all'
-            ? $allProducts->values()
-            : $allProducts->where('category', $category)->values();
+            ? $allProducts->values()->all()
+            : $allProducts->where('category', $category)->values()->all();
 
         return Inertia::render('Store/Index', [
             'products' => $products,

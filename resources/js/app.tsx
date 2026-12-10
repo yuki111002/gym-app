@@ -4,7 +4,9 @@ import { createInertiaApp, router } from '@inertiajs/react';
 void createInertiaApp({
     serverHead: true,
     progress: {
-        color: '#F53003',
+        delay: 100,
+        color: '#f97316',
+        showSpinner: false,
     },
 });
 

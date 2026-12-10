@@ -22,6 +22,8 @@ RUN install-php-extensions pdo_pgsql pgsql opcache pcntl intl zip \
         'opcache.max_accelerated_files=20000' \
         'opcache.validate_timestamps=0' \
         'opcache.revalidate_freq=0' \
+        'opcache.jit=tracing' \
+        'opcache.jit_buffer_size=64M' \
         > /usr/local/etc/php/conf.d/zz-opcache.ini
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
@@ -30,7 +32,9 @@ ENV APP_ENV=production \
     APP_DEBUG=false \
     DB_CONNECTION=pgsql \
     DB_PERSISTENT=true \
+    OCTANE_SERVER=frankenphp \
     SESSION_DRIVER=cookie \
+    SESSION_EXPIRE_ON_CLOSE=true \
     CACHE_STORE=file \
     BCRYPT_ROUNDS=10 \
     LOG_CHANNEL=stderr \
@@ -40,7 +44,7 @@ ENV APP_ENV=production \
 COPY composer.json composer.lock ./
 RUN composer install --no-dev --no-interaction --prefer-dist --no-progress --no-scripts --classmap-authoritative
 
-COPY Caddyfile /etc/caddy/Caddyfile
+COPY Caddyfile ./Caddyfile
 COPY app/ ./app/
 COPY bootstrap/ ./bootstrap/
 COPY config/ ./config/
@@ -62,4 +66,4 @@ RUN composer dump-autoload --classmap-authoritative --no-dev --no-interaction \
 
 EXPOSE 8000
 
-CMD ["sh", "-c", "php artisan config:cache && exec frankenphp run --config /etc/caddy/Caddyfile"]
+CMD ["sh", "-c", "exec frankenphp run --config /app/Caddyfile"]

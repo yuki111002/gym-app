@@ -22,6 +22,7 @@ class CartController extends Controller
         $products = $ids === []
             ? collect()
             : Product::query()
+                ->select(['id', 'name', 'category', 'variant', 'price_cents', 'stock'])
                 ->whereIn('id', $ids)
                 ->where('is_active', true)
                 ->get()

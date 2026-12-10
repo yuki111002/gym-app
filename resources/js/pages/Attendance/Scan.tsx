@@ -106,6 +106,8 @@ export default function AttendanceScan({ logs, subscription }: AttendanceScanPro
                     {checkInStatus !== 'valid' && (
                         <Link
                             href="/packages"
+                            prefetch
+                            cacheFor="30s"
                             className="inline-flex min-h-10 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-obsidian-orange px-3.5 py-1.5 text-xs font-bold tracking-wide text-obsidian uppercase transition-colors duration-150 hover:bg-obsidian-orange-light focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                         >
                             View Packages

@@ -17,6 +17,8 @@ export default function Register() {
                     Already have an account?{' '}
                     <Link
                         href="/login"
+                        prefetch
+                        cacheFor="30s"
                         className="font-semibold text-obsidian-orange-light underline-offset-4 transition-colors duration-150 hover:text-white hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-obsidian-orange"
                     >
                         Sign in

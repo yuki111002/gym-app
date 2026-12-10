@@ -139,13 +139,79 @@ class AuthAndDashboardsTest extends TestCase
 
     public function test_authenticated_users_can_log_out(): void
     {
-        $member = User::factory()->create();
+        $member = User::factory()->create(['password' => 'password']);
 
-        $this->actingAs($member)
-            ->post('/logout')
-            ->assertRedirect('/login');
+        $this->post('/login', [
+            'email' => $member->email,
+            'password' => 'password',
+            'remember' => true,
+        ])->assertRedirect('/dashboard');
 
+        $this->assertNotNull($member->fresh()->remember_token);
+
+        $response = $this->post('/logout');
+        $response->assertRedirect('/login');
         $this->assertGuest();
+        $this->assertNull($member->fresh()->remember_token);
+
+        $recallerName = auth()->guard('web')->getRecallerName();
+        $recallerCookie = $this->findResponseCookie($response->headers->getCookies(), $recallerName);
+        $this->assertNotNull($recallerCookie);
+        $this->assertLessThanOrEqual(time(), $recallerCookie->getExpiresTime());
+
+        $sessionCookie = $this->findResponseCookie($response->headers->getCookies(), config('session.cookie'));
+        $this->assertNotNull($sessionCookie);
+        $this->assertLessThanOrEqual(time(), $sessionCookie->getExpiresTime());
+    }
+
+    public function test_login_with_remember_false_expires_session_on_close_and_forgets_recaller_cookie(): void
+    {
+        $member = User::factory()->create([
+            'password' => 'password',
+            'remember_token' => 'stale-remember-token',
+        ]);
+
+        $response = $this->post('/login', [
+            'email' => $member->email,
+            'password' => 'password',
+            'remember' => false,
+        ]);
+
+        $response->assertRedirect('/dashboard');
+        $this->assertAuthenticatedAs($member);
+        $this->assertNull($member->fresh()->remember_token);
+
+        $sessionCookie = $this->findResponseCookie($response->headers->getCookies(), config('session.cookie'));
+        $this->assertNotNull($sessionCookie);
+        $this->assertSame(0, $sessionCookie->getExpiresTime(), 'Session cookie must expire on browser close when remember is false');
+
+        $recallerName = auth()->guard('web')->getRecallerName();
+        $recallerCookie = $this->findResponseCookie($response->headers->getCookies(), $recallerName);
+        $this->assertNotNull($recallerCookie, 'Stale recaller cookie should be actively forgotten');
+        $this->assertLessThanOrEqual(time(), $recallerCookie->getExpiresTime());
+    }
+
+    public function test_login_with_remember_true_sets_persistent_recaller_cookie(): void
+    {
+        $member = User::factory()->create([
+            'password' => 'password',
+            'remember_token' => null,
+        ]);
+
+        $response = $this->post('/login', [
+            'email' => $member->email,
+            'password' => 'password',
+            'remember' => true,
+        ]);
+
+        $response->assertRedirect('/dashboard');
+        $this->assertAuthenticatedAs($member);
+        $this->assertNotNull($member->fresh()->remember_token);
+
+        $recallerName = auth()->guard('web')->getRecallerName();
+        $recallerCookie = $this->findResponseCookie($response->headers->getCookies(), $recallerName);
+        $this->assertNotNull($recallerCookie, 'Remember-me login must issue a persistent recaller cookie');
+        $this->assertGreaterThan(time(), $recallerCookie->getExpiresTime());
     }
 
     public function test_proxied_https_login_persists_database_session_and_redirects_over_https(): void

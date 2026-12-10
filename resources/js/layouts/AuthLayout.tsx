@@ -25,6 +25,8 @@ export default function AuthLayout({ pageTitle, heading, subtitle, status, foote
             <header className="relative z-10 mx-auto flex w-full max-w-7xl items-center px-4 pt-5 sm:px-6 lg:px-8">
                 <Link
                     href="/"
+                    prefetch
+                    cacheFor="30s"
                     className="group inline-flex min-h-11 items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-4 py-2 text-sm font-medium text-zinc-300 backdrop-blur-md transition-colors duration-200 hover:border-white/20 hover:bg-white/[0.08] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-obsidian-orange motion-reduce:transition-none"
                 >
                     <svg

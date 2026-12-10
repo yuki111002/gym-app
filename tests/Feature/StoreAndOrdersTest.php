@@ -337,4 +337,40 @@ class StoreAndOrdersTest extends TestCase
         $this->get('/personnel/orders')->assertRedirect('/login');
         $this->get('/personnel/inventory')->assertRedirect('/login');
     }
+
+    public function test_responses_emit_server_timing_header_and_catalog_cache_invalidates_on_inventory_update(): void
+    {
+        $staff = User::factory()->personnel()->create();
+        $product = Product::create([
+            'name' => 'Gym Bro Oversized Pump Tee',
+            'category' => 'merch',
+            'price_cents' => 3200,
+            'stock' => 12,
+            'is_active' => true,
+        ]);
+
+        $first = $this->get('/store');
+        $first->assertOk();
+        $firstTiming = (string) $first->headers->get('Server-Timing');
+        $this->assertMatchesRegularExpression('/^app;dur=\d+\.\d{2}, db;dur=\d+\.\d{2}, queries;desc="\d+"$/', $firstTiming);
+
+        $cached = $this->get('/store');
+        $cached->assertOk();
+        $cachedTiming = (string) $cached->headers->get('Server-Timing');
+        $this->assertStringContainsString('queries;desc="0"', $cachedTiming);
+
+        $this->actingAs($staff)
+            ->patch("/personnel/inventory/{$product->id}", [
+                'stock' => '7',
+                'is_active' => 'true',
+            ])
+            ->assertRedirect();
+
+        $this->get('/store')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Store/Index')
+                ->where('products.0.stock', 7)
+            );
+    }
 }

@@ -71,6 +71,7 @@ export default function DashboardLayout({
                         <Link
                             href={homeHref}
                             prefetch
+                            cacheFor="30s"
                             onClick={isMobileDrawer ? () => setMobileMenuOpen(false) : undefined}
                             className="group flex min-w-0 items-center gap-3 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-obsidian-orange"
                         >
@@ -153,10 +154,19 @@ export default function DashboardLayout({
                                         </span>
                                         <span className="truncate">{item.label}</span>
                                     </span>
-                                    {item.badge && (
-                                        <span className="shrink-0 rounded-full border border-white/10 bg-white/[0.05] px-2 py-0.5 text-[11px] font-semibold tracking-wide text-zinc-300 uppercase">
-                                            {item.badge}
+                                    {item.id === 'cart' && isMember && cartCount > 0 ? (
+                                        <span
+                                            aria-hidden="true"
+                                            className="shrink-0 rounded-full bg-obsidian-orange px-2 py-0.5 text-[11px] font-bold tabular-nums text-obsidian"
+                                        >
+                                            {cartCount}
                                         </span>
+                                    ) : (
+                                        item.badge && (
+                                            <span className="shrink-0 rounded-full border border-white/10 bg-white/[0.05] px-2 py-0.5 text-[11px] font-semibold tracking-wide text-zinc-300 uppercase">
+                                                {item.badge}
+                                            </span>
+                                        )
                                     )}
                                 </>
                             );
@@ -167,6 +177,7 @@ export default function DashboardLayout({
                                         key={item.id}
                                         href={item.href}
                                         prefetch
+                                        cacheFor="30s"
                                         onClick={() => setMobileMenuOpen(false)}
                                         aria-current={active ? 'page' : undefined}
                                         className={classes}
@@ -290,6 +301,7 @@ export default function DashboardLayout({
                                         <Link
                                             href="/cart"
                                             prefetch
+                                            cacheFor="30s"
                                             aria-current={isCartPage ? 'page' : undefined}
                                             aria-label={`Cart (${cartCount} ${cartCount === 1 ? 'item' : 'items'})`}
                                             className={`inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-xl border px-3.5 py-2 text-sm font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-obsidian-orange motion-reduce:transition-none ${

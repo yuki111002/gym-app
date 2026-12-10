@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
 
+import CartOrderTabs from '@/components/CartOrderTabs';
 import MagneticButton from '@/components/MagneticButton';
 import DashboardLayout from '@/layouts/DashboardLayout';
 import { memberNavItems } from '@/pages/Dashboard/Member';
@@ -24,7 +25,9 @@ function orderStatusClasses(status: MemberOrderSummary['status']): string {
 
 export default function OrdersIndex({ orders }: OrdersIndexProps) {
     return (
-        <DashboardLayout title="My Orders" homeHref="/dashboard" navItems={memberNavItems} activeSection="orders">
+        <DashboardLayout title="Order History" homeHref="/dashboard" navItems={memberNavItems} activeSection="cart">
+            <CartOrderTabs active="orders" />
+
             <section className="obsidian-portal-card rounded-2xl border border-white/15 bg-zinc-900/90 p-6">
                 <div className="flex flex-wrap items-center justify-between gap-4">
                     <div>
@@ -41,6 +44,8 @@ export default function OrdersIndex({ orders }: OrdersIndexProps) {
                     <MagneticButton maxOffset={4}>
                         <Link
                             href="/store"
+                            prefetch
+                            cacheFor="30s"
                             className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl bg-obsidian-orange px-5 py-2.5 text-sm font-bold tracking-wide text-obsidian shadow-lg shadow-obsidian-orange/25 transition-[background-color,box-shadow] duration-200 hover:bg-obsidian-orange-light hover:shadow-[0_0_24px_rgba(249,115,22,0.45)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white motion-reduce:transition-none"
                         >
                             Shop Products

@@ -5,9 +5,11 @@ namespace App\Http\Controllers;
 use App\Http\Requests\LoginRequest;
 use App\Http\Requests\RegisterRequest;
 use App\Models\User;
+use Illuminate\Auth\SessionGuard;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -36,9 +38,11 @@ class AuthController extends Controller
             ]);
         }
 
+        $remember = $request->boolean('remember');
+
         if (! Auth::attempt(
             ['email' => $email, 'password' => $request->validated('password')],
-            $request->boolean('remember'),
+            $remember,
         )) {
             RateLimiter::hit($key, 60);
 
@@ -52,6 +56,16 @@ class AuthController extends Controller
 
         /** @var User $user */
         $user = $request->user();
+
+        if (! $remember) {
+            if ($user->remember_token !== null) {
+                $user->forceFill(['remember_token' => null])->save();
+            }
+
+            /** @var SessionGuard $guard */
+            $guard = Auth::guard('web');
+            Cookie::queue(Cookie::forget($guard->getRecallerName()));
+        }
 
         return redirect($user->isPersonnel() ? '/personnel/dashboard' : '/dashboard');
     }
@@ -78,10 +92,24 @@ class AuthController extends Controller
 
     public function logout(Request $request): RedirectResponse
     {
-        Auth::logout();
+        /** @var SessionGuard $guard */
+        $guard = Auth::guard('web');
+
+        /** @var User|null $user */
+        $user = $request->user();
+
+        $guard->logout();
+
+        if ($user && $user->remember_token !== null) {
+            $user->forceFill(['remember_token' => null])->save();
+        }
+
         $request->session()->invalidate();
         $request->session()->regenerateToken();
         Inertia::clearHistory();
+
+        Cookie::queue(Cookie::forget((string) config('session.cookie')));
+        Cookie::queue(Cookie::forget($guard->getRecallerName()));
 
         return redirect('/login');
     }

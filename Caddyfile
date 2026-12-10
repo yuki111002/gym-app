@@ -1,18 +1,27 @@
 {
-	frankenphp
 	auto_https off
 	admin off
+
+	frankenphp {
+		worker "/app/public/frankenphp-worker.php" 2
+	}
 }
 
 :{$PORT:8000} {
-	root * /app/public
-	encode zstd br gzip
+	route {
+		root * public/
+		encode zstd br gzip
 
-	@immutable {
-		file
-		path /build/* /images/*
+		@immutable {
+			file
+			path /build/* /images/*
+		}
+		header @immutable Cache-Control "public, max-age=31536000, immutable"
+
+		php_server {
+			index frankenphp-worker.php
+			try_files {path} frankenphp-worker.php
+			resolve_root_symlink
+		}
 	}
-	header @immutable Cache-Control "public, max-age=31536000, immutable"
-
-	php_server
 }

@@ -21,16 +21,8 @@ class PackageController extends Controller
             return redirect('/personnel/dashboard');
         }
 
-        $packages = ServicePackage::query()
-            ->select(['id', 'name', 'package_type', 'description', 'duration_days', 'price_cents', 'is_active'])
-            ->where('is_active', true)
-            ->orderBy('package_type')
-            ->orderBy('price_cents')
-            ->orderBy('id')
-            ->get();
-
         return Inertia::render('Packages/Index', [
-            'packages' => $packages,
+            'packages' => ServicePackage::activeCatalog(),
             'subscription' => Subscription::latestSummaryForUser($user->id),
         ]);
     }

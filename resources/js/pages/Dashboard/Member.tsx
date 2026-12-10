@@ -30,10 +30,10 @@ export const memberNavItems: DashboardNavItem[] = [
         ),
     },
     {
-        id: 'orders',
-        label: 'My Orders',
-        href: '/orders',
-        description: 'Check payment and pickup status on your orders.',
+        id: 'cart',
+        label: 'Cart',
+        href: '/cart',
+        description: 'Review your pickup cart and track front-desk order history.',
         icon: (
             <svg
                 viewBox="0 0 24 24"
@@ -45,10 +45,9 @@ export const memberNavItems: DashboardNavItem[] = [
                 className="size-5"
                 aria-hidden="true"
             >
-                <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" />
-                <rect width="6" height="4" x="9" y="3" rx="1" />
-                <path d="M9 12h6" />
-                <path d="M9 16h4" />
+                <circle cx="8" cy="21" r="1" />
+                <circle cx="19" cy="21" r="1" />
+                <path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12" />
             </svg>
         ),
     },
@@ -155,7 +154,7 @@ const CARD_ACCENTS: Record<string, CardAccentTheme> = {
             'border-amber-400/30 bg-amber-400/12 text-amber-300 group-hover:border-amber-400/60 group-hover:bg-amber-400/20',
         arrowClass: 'group-hover:border-amber-400/50 group-hover:bg-amber-400/12 group-hover:text-amber-300',
     },
-    orders: {
+    cart: {
         accentRgb: '56 189 248',
         iconClass:
             'border-sky-400/30 bg-sky-400/12 text-sky-300 group-hover:border-sky-400/60 group-hover:bg-sky-400/20',
@@ -217,6 +216,7 @@ export default function MemberDashboard() {
                                     key={item.id}
                                     href={item.href}
                                     prefetch
+                                    cacheFor="30s"
                                     style={cardStyle}
                                     onPointerMove={handleSpotlightMove}
                                     onPointerLeave={handleSpotlightLeave}

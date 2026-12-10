@@ -185,5 +185,8 @@ class DatabaseSeeder extends Seeder
                 $record->update(['image_url' => $product['image_url']]);
             }
         }
+
+        Product::flushCatalogCache();
+        ServicePackage::flushCatalogCache();
     }
 }

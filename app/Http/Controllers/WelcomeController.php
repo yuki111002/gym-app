@@ -13,25 +13,9 @@ class WelcomeController extends Controller
 
     public function show(): Response
     {
-        $products = Product::query()
-            ->where('is_active', true)
-            ->orderBy('category')
-            ->orderBy('name')
-            ->orderBy('id')
-            ->limit(self::FEATURED_LIMIT)
-            ->get();
-
-        $packages = ServicePackage::query()
-            ->where('is_active', true)
-            ->orderBy('package_type')
-            ->orderBy('price_cents')
-            ->orderBy('id')
-            ->limit(self::FEATURED_LIMIT)
-            ->get();
-
         return Inertia::render('Welcome', [
-            'products' => $products,
-            'packages' => $packages,
+            'products' => array_slice(Product::activeCatalog(), 0, self::FEATURED_LIMIT),
+            'packages' => array_slice(ServicePackage::activeCatalog(), 0, self::FEATURED_LIMIT),
         ]);
     }
 }
