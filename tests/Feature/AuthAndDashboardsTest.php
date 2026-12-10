@@ -49,7 +49,19 @@ class AuthAndDashboardsTest extends TestCase
         ]);
 
         $response->assertRedirect('/dashboard');
+        $response->assertSessionHas('status', 'Account created. Welcome to GymBro.');
         $this->assertAuthenticated();
+
+        $this->get('/dashboard')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Dashboard/Member')
+                ->where('status', 'Account created. Welcome to GymBro.')
+                ->where('flash.id', fn ($id) => is_string($id) && $id !== '')
+                ->where('flash.success', 'Account created. Welcome to GymBro.')
+                ->where('flash.error', null)
+                ->where('flash.info', null)
+            );
 
         $user = User::where('email', 'alex@gymbro.test')->first();
         $this->assertNotNull($user);
@@ -67,12 +79,18 @@ class AuthAndDashboardsTest extends TestCase
         ]);
 
         $response->assertRedirect('/dashboard');
+        $response->assertSessionHas('status', 'Signed in successfully.');
         $this->assertAuthenticatedAs($member);
 
         $this->get('/dashboard')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Dashboard/Member')
+                ->where('status', 'Signed in successfully.')
+                ->where('flash.id', fn ($id) => is_string($id) && $id !== '')
+                ->where('flash.success', 'Signed in successfully.')
+                ->where('flash.error', null)
+                ->where('flash.info', null)
                 ->where('auth.user.id', $member->id)
                 ->where('auth.user.name', $member->name)
                 ->where('auth.user.email', $member->email)
@@ -249,6 +267,7 @@ class AuthAndDashboardsTest extends TestCase
 
         $response = $this->post('/logout');
         $response->assertRedirect('/login');
+        $response->assertSessionHas('status', 'You have been signed out.');
         $this->assertGuest();
         $this->assertNull($member->fresh()->remember_token);
 
@@ -257,9 +276,133 @@ class AuthAndDashboardsTest extends TestCase
         $this->assertNotNull($recallerCookie);
         $this->assertLessThanOrEqual(time(), $recallerCookie->getExpiresTime());
 
-        $sessionCookie = $this->findResponseCookie($response->headers->getCookies(), config('session.cookie'));
-        $this->assertNotNull($sessionCookie);
-        $this->assertLessThanOrEqual(time(), $sessionCookie->getExpiresTime());
+        $this->get('/login')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Auth/Login')
+                ->where('auth.user', null)
+                ->where('status', 'You have been signed out.')
+                ->where('flash.id', fn ($id) => is_string($id) && $id !== '')
+                ->where('flash.success', 'You have been signed out.')
+                ->where('flash.error', null)
+                ->where('flash.info', null)
+            );
+    }
+
+    public function test_flash_prop_exposes_error_info_unique_ids_and_null_when_empty(): void
+    {
+        $this->get('/login')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Auth/Login')
+                ->where('status', null)
+                ->where('flash', null)
+            );
+
+        $firstId = null;
+        $this->withSession(['error' => 'Front-desk connection lost.'])
+            ->get('/login')
+            ->assertOk()
+            ->assertInertia(function (Assert $page) use (&$firstId): void {
+                $page
+                    ->where('flash.id', function ($id) use (&$firstId): bool {
+                        $firstId = $id;
+
+                        return is_string($id) && $id !== '';
+                    })
+                    ->where('flash.success', null)
+                    ->where('flash.error', 'Front-desk connection lost.')
+                    ->where('flash.info', null);
+            });
+
+        $this->flushSession();
+
+        $secondId = null;
+        $this->withSession(['info' => 'Front desk closes at 10:00 PM.'])
+            ->get('/login')
+            ->assertOk()
+            ->assertInertia(function (Assert $page) use (&$secondId): void {
+                $page
+                    ->where('flash.id', function ($id) use (&$secondId): bool {
+                        $secondId = $id;
+
+                        return is_string($id) && $id !== '';
+                    })
+                    ->where('flash.success', null)
+                    ->where('flash.error', null)
+                    ->where('flash.info', 'Front desk closes at 10:00 PM.');
+            });
+
+        $this->assertNotNull($firstId);
+        $this->assertNotNull($secondId);
+        $this->assertNotSame($firstId, $secondId);
+    }
+
+    public function test_cookie_session_logout_preserves_signed_out_flash_toast_for_guest_login_page(): void
+    {
+        config([
+            'app.url' => 'https://gymbro-ph.vercel.app',
+            'session.driver' => 'cookie',
+            'session.secure' => null,
+        ]);
+        $this->resetSessionState();
+
+        $member = User::factory()->create(['password' => 'password']);
+        $proxyServer = [
+            'REMOTE_ADDR' => '10.0.0.1',
+            'HTTP_HOST' => 'gymbro-ph.vercel.app',
+            'HTTP_X_FORWARDED_PROTO' => 'https',
+            'HTTP_X_FORWARDED_HOST' => 'gymbro-ph.vercel.app',
+            'HTTP_X_FORWARDED_FOR' => '203.0.113.10',
+        ];
+        $cookieName = config('session.cookie');
+
+        $loginPage = $this->withServerVariables($proxyServer)->get('http://gymbro-ph.vercel.app/login');
+        $loginPage->assertOk();
+        $inertiaVersion = (string) ($loginPage->viewData('page')['version'] ?? '');
+        $guestCookies = $this->collectResponseCookies($loginPage->headers->getCookies());
+
+        $loginResponse = $this->withServerVariables($proxyServer)
+            ->withCredentials()
+            ->withUnencryptedCookies($guestCookies)
+            ->postJson('http://gymbro-ph.vercel.app/login', [
+                'email' => $member->email,
+                'password' => 'password',
+            ], [
+                'X-Inertia' => 'true',
+                'Referer' => 'https://gymbro-ph.vercel.app/login',
+                'Accept' => 'text/html, application/xhtml+xml',
+            ]);
+        $loginResponse->assertStatus(302);
+        $authCookies = array_merge($guestCookies, $this->collectResponseCookies($loginResponse->headers->getCookies()));
+
+        $this->resetSessionState();
+
+        $logoutResponse = $this->withServerVariables($proxyServer)
+            ->withCredentials()
+            ->withUnencryptedCookies($authCookies)
+            ->post('http://gymbro-ph.vercel.app/logout');
+        $logoutResponse->assertStatus(302);
+        $this->assertSame('https://gymbro-ph.vercel.app/login', $logoutResponse->headers->get('Location'));
+
+        $afterLogoutCookie = $this->findResponseCookie($logoutResponse->headers->getCookies(), $cookieName);
+        $this->assertNotNull($afterLogoutCookie);
+        $this->assertSame(0, $afterLogoutCookie->getExpiresTime(), 'Post-logout guest session cookie should stay session-only so the logout toast survives the redirect');
+
+        $postLogoutCookies = array_merge($authCookies, $this->collectResponseCookies($logoutResponse->headers->getCookies()));
+        $this->resetSessionState();
+
+        $this->withServerVariables($proxyServer)
+            ->withUnencryptedCookies($postLogoutCookies)
+            ->withHeaders([
+                'X-Inertia' => 'true',
+                'X-Inertia-Version' => $inertiaVersion,
+            ])
+            ->get('http://gymbro-ph.vercel.app/login')
+            ->assertOk()
+            ->assertJsonPath('component', 'Auth/Login')
+            ->assertJsonPath('props.auth.user', null)
+            ->assertJsonPath('props.flash.success', 'You have been signed out.');
     }
 
     public function test_login_with_remember_false_expires_session_on_close_and_forgets_recaller_cookie(): void

@@ -114,7 +114,8 @@ class SubscriptionsTest extends TestCase
 
         $this->actingAs($member)
             ->post('/subscriptions', ['service_package_id' => $package->id])
-            ->assertRedirect('/dashboard');
+            ->assertRedirect('/dashboard')
+            ->assertSessionHas('status', 'Subscription request submitted and is pending personnel approval.');
 
         $subscription = Subscription::where('user_id', $member->id)->first();
         $this->assertNotNull($subscription);
@@ -123,26 +124,35 @@ class SubscriptionsTest extends TestCase
         $this->assertNull($subscription->starts_at);
         $this->assertNull($subscription->ends_at);
 
+        $firstVisit = true;
         foreach (['/dashboard' => 'Dashboard/Member', '/packages' => 'Packages/Index'] as $uri => $component) {
             $this->actingAs($member)
                 ->get($uri)
                 ->assertOk()
-                ->assertInertia(fn (Assert $page) => $page
-                    ->component($component)
-                    ->where('subscription.id', $subscription->id)
-                    ->where('subscription.status', 'pending')
-                    ->where('subscription.can_cancel', true)
-                    ->where('subscription.starts_at', null)
-                    ->where('subscription.expires_at', null)
-                    ->where('subscription.requested_at', fn ($val) => is_string($val) && $val !== '')
-                    ->where('subscription.package.name', '3-Month Membership')
-                    ->where('subscription.package.type', 'membership')
-                    ->where('subscription.package.price', '₱3,900.00')
-                    ->where('subscription.package.duration_days', 90)
-                    ->where('subscription.package.description', '90 days unlimited access')
-                    ->has('subscription.package.perks', 5)
-                    ->where('subscription.package.perks.0', fn (string $perk) => $perk !== '' && ! str_contains($perk, '$'))
-                );
+                ->assertInertia(function (Assert $page) use ($component, $subscription, &$firstVisit): void {
+                    $page
+                        ->component($component)
+                        ->where('subscription.id', $subscription->id)
+                        ->where('subscription.status', 'pending')
+                        ->where('subscription.can_cancel', true)
+                        ->where('subscription.starts_at', null)
+                        ->where('subscription.expires_at', null)
+                        ->where('subscription.requested_at', fn ($val) => is_string($val) && $val !== '')
+                        ->where('subscription.package.name', '3-Month Membership')
+                        ->where('subscription.package.type', 'membership')
+                        ->where('subscription.package.price', '₱3,900.00')
+                        ->where('subscription.package.duration_days', 90)
+                        ->where('subscription.package.description', '90 days unlimited access')
+                        ->has('subscription.package.perks', 5)
+                        ->where('subscription.package.perks.0', fn (string $perk) => $perk !== '' && ! str_contains($perk, '$'));
+
+                    if ($firstVisit) {
+                        $page
+                            ->where('flash.id', fn ($id) => is_string($id) && $id !== '')
+                            ->where('flash.success', 'Subscription request submitted and is pending personnel approval.');
+                        $firstVisit = false;
+                    }
+                });
         }
     }
 
@@ -176,9 +186,18 @@ class SubscriptionsTest extends TestCase
             ->from('/packages')
             ->delete("/subscriptions/{$pending->id}")
             ->assertRedirect('/packages')
-            ->assertSessionHas('status');
+            ->assertSessionHas('status', 'Pending subscription request cancelled.');
 
         $this->assertSame('cancelled', $pending->fresh()->status);
+
+        $this->actingAs($member)
+            ->get('/packages')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Packages/Index')
+                ->where('flash.id', fn ($id) => is_string($id) && $id !== '')
+                ->where('flash.success', 'Pending subscription request cancelled.')
+            );
 
         $this->actingAs($member)
             ->get('/dashboard')

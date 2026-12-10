@@ -67,7 +67,8 @@ class AuthController extends Controller
             Cookie::queue(Cookie::forget($guard->getRecallerName()));
         }
 
-        return redirect($user->isPersonnel() ? '/personnel/dashboard' : '/dashboard');
+        return redirect($user->isPersonnel() ? '/personnel/dashboard' : '/dashboard')
+            ->with('status', 'Signed in successfully.');
     }
 
     public function showRegister(): Response
@@ -87,7 +88,8 @@ class AuthController extends Controller
         Auth::login($user);
         $request->session()->regenerate(true);
 
-        return redirect('/dashboard');
+        return redirect('/dashboard')
+            ->with('status', 'Account created. Welcome to GymBro.');
     }
 
     public function logout(Request $request): RedirectResponse
@@ -108,9 +110,8 @@ class AuthController extends Controller
         $request->session()->regenerateToken();
         Inertia::clearHistory();
 
-        Cookie::queue(Cookie::forget((string) config('session.cookie')));
         Cookie::queue(Cookie::forget($guard->getRecallerName()));
 
-        return redirect('/login');
+        return redirect('/login')->with('status', 'You have been signed out.');
     }
 }

@@ -30,7 +30,7 @@ export default function DashboardLayout({
     children,
 }: DashboardLayoutProps) {
     const page = usePage<SharedProps>();
-    const { auth, name, status, cart_count } = page.props;
+    const { auth, name, cart_count } = page.props;
     const user = auth.user;
     const isMember = user?.role === 'member';
     const cartCount = typeof cart_count === 'number' ? cart_count : 0;
@@ -358,18 +358,7 @@ export default function DashboardLayout({
                     </div>
                 </header>
 
-                <main className="mx-auto w-full max-w-[1440px] flex-1 px-6 py-6 lg:px-8 lg:py-8">
-                    {status && (
-                        <div
-                            role="status"
-                            className="mb-6 flex items-center gap-2.5 rounded-lg border border-[#4cc38a]/25 bg-[#4cc38a]/10 px-4 py-3 text-sm font-normal text-[#4cc38a]"
-                        >
-                            <span className="size-1.5 shrink-0 rounded-full bg-[#4cc38a]" aria-hidden="true" />
-                            <span>{status}</span>
-                        </div>
-                    )}
-                    {children}
-                </main>
+                <main className="mx-auto w-full max-w-[1440px] flex-1 px-6 py-6 lg:px-8 lg:py-8">{children}</main>
             </div>
         </div>
     );

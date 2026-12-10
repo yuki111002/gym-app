@@ -1,6 +1,7 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import { Html5Qrcode } from 'html5-qrcode';
 import { useEffect, useRef, useState } from 'react';
+import { toast } from 'sonner';
 
 import DashboardLayout from '@/layouts/DashboardLayout';
 import { memberNavItems } from '@/pages/Dashboard/Member';
@@ -21,15 +22,7 @@ interface AttendanceScanProps {
 const SCANNER_ELEMENT_ID = 'gymbro-qr-scanner';
 
 export default function AttendanceScan({ logs, subscription, has_active_membership }: AttendanceScanProps) {
-    const { flash, errors } = usePage<SharedProps & { errors?: Record<string, string> }>().props;
-    const checkInStatus =
-        flash && typeof (flash as Record<string, unknown>).check_in_status === 'string'
-            ? ((flash as Record<string, unknown>).check_in_status as string)
-            : null;
-    const checkInMessage =
-        flash && typeof (flash as Record<string, unknown>).check_in_message === 'string'
-            ? ((flash as Record<string, unknown>).check_in_message as string)
-            : null;
+    const { errors } = usePage<SharedProps & { errors?: Record<string, string> }>().props;
     const tokenError = typeof errors?.token === 'string' ? errors.token : null;
 
     const scannerRef = useRef<Html5Qrcode | null>(null);
@@ -71,7 +64,17 @@ export default function AttendanceScan({ logs, subscription, has_active_membersh
                     if (submittingRef.current) return;
                     submittingRef.current = true;
                     void stopCamera();
-                    router.post('/attendance/check-in', { token: decodedText });
+                    router.post(
+                        '/attendance/check-in',
+                        { token: decodedText },
+                        {
+                            onError: (errs) => {
+                                const msg =
+                                    typeof errs.token === 'string' ? errs.token : 'Unable to verify QR check-in code.';
+                                toast.error(msg);
+                            },
+                        },
+                    );
                 },
                 () => {
                     // Ignore per-frame decode misses while scanning.
@@ -100,25 +103,6 @@ export default function AttendanceScan({ logs, subscription, has_active_membersh
             navItems={memberNavItems}
             activeSection="attendance"
         >
-            {checkInStatus && checkInMessage && (
-                <div
-                    role={checkInStatus === 'valid' ? 'status' : 'alert'}
-                    className={`mb-6 flex items-center gap-2.5 rounded-lg border px-4 py-3 text-sm font-normal ${
-                        checkInStatus === 'valid'
-                            ? 'border-[#4cc38a]/25 bg-[#4cc38a]/10 text-[#4cc38a]'
-                            : 'border-[#e5484d]/25 bg-[#e5484d]/10 text-[#e5484d]'
-                    }`}
-                >
-                    <span
-                        className={`size-1.5 shrink-0 rounded-full ${
-                            checkInStatus === 'valid' ? 'bg-[#4cc38a]' : 'bg-[#e5484d]'
-                        }`}
-                        aria-hidden="true"
-                    />
-                    <span>{checkInMessage}</span>
-                </div>
-            )}
-
             {tokenError && (
                 <div
                     role="alert"

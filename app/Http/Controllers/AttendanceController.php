@@ -73,6 +73,6 @@ class AttendanceController extends Controller
             'check_in_message' => 'Check-in confirmed. Enjoy your workout.',
         ]);
 
-        return redirect('/attendance/scan');
+        return redirect('/attendance/scan')->with('status', 'Check-in confirmed. Enjoy your workout.');
     }
 }

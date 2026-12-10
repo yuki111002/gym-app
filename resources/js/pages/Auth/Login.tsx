@@ -1,15 +1,13 @@
-import { Link, useForm, usePage } from '@inertiajs/react';
+import { Link, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 
 import MagneticButton from '@/components/MagneticButton';
 import AuthLayout from '@/layouts/AuthLayout';
-import type { SharedProps } from '@/types/auth';
 
 const INPUT_CLASS =
     'obsidian-auth-input block min-h-12 w-full rounded-xl border border-white/10 bg-zinc-950/80 px-3.5 py-2.5 text-base text-white placeholder:text-zinc-500 transition-colors duration-150 hover:border-white/20 focus:border-obsidian-orange focus:outline-2 focus:outline-transparent focus:ring-2 focus:ring-obsidian-orange/25 motion-reduce:transition-none';
 
 export default function Login() {
-    const { status } = usePage<SharedProps>().props;
     const { data, setData, post, processing, errors, reset } = useForm({
         email: '',
         password: '',
@@ -28,7 +26,6 @@ export default function Login() {
             pageTitle="Sign In"
             heading="Sign In"
             subtitle="Sign in to your GymBro account."
-            status={status}
             footer={
                 <>
                     New to GymBro?{' '}

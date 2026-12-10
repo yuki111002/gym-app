@@ -190,19 +190,23 @@ class StoreAndOrdersTest extends TestCase
             ->assertRedirect();
 
         $this->post('/cart/items', ['product_id' => $creatine->id, 'quantity' => 1])
-            ->assertRedirect();
+            ->assertRedirect()
+            ->assertSessionHas('status', 'Added Creatine 300g to your cart.');
 
         $this->get('/cart')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Store/Cart')
+                ->where('flash.id', fn ($id) => is_string($id) && $id !== '')
+                ->where('flash.success', 'Added Creatine 300g to your cart.')
                 ->has('items', 2)
                 ->where('total_cents', 9300)
             );
 
         $this->post('/orders', [
             'selected_product_ids' => [$tee->id, $creatine->id],
-        ])->assertRedirect('/orders');
+        ])->assertRedirect('/orders')
+            ->assertSessionHas('status', 'Order placed! Pay at the front desk to complete pickup.');
 
         $order = Order::where('user_id', $member->id)->first();
         $this->assertNotNull($order);
@@ -213,20 +217,22 @@ class StoreAndOrdersTest extends TestCase
         $this->assertSame(3, $tee->fresh()->stock);
         $this->assertSame(9, $creatine->fresh()->stock);
 
+        $this->get('/orders')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Orders/Index')
+                ->where('flash.id', fn ($id) => is_string($id) && $id !== '')
+                ->where('flash.success', 'Order placed! Pay at the front desk to complete pickup.')
+                ->has('orders', 1)
+                ->where('orders.0.total_cents', 9300)
+                ->where('orders.0.status', 'pending')
+            );
+
         $this->get('/cart')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Store/Cart')
                 ->has('items', 0)
-            );
-
-        $this->get('/orders')
-            ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page
-                ->component('Orders/Index')
-                ->has('orders', 1)
-                ->where('orders.0.total_cents', 9300)
-                ->where('orders.0.status', 'pending')
             );
     }
 

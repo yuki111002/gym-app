@@ -1,5 +1,6 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
+import { toast } from 'sonner';
 
 import DashboardLayout from '@/layouts/DashboardLayout';
 import { formatPhp } from '@/lib/currency';
@@ -20,7 +21,7 @@ const categoryTabs: { id: keyof CategoryCounts; label: string }[] = [
 ];
 
 export default function StoreIndex({ products, counts, filters }: StoreIndexProps) {
-    const { auth, name, status } = usePage<SharedProps>().props;
+    const { auth, name } = usePage<SharedProps>().props;
     const user = auth.user;
     const isMember = user?.role === 'member';
     const isPersonnel = user?.role === 'personnel';
@@ -28,7 +29,6 @@ export default function StoreIndex({ products, counts, filters }: StoreIndexProp
 
     const [mutatingProductId, setMutatingProductId] = useState<number | null>(null);
     const [recentlyAddedId, setRecentlyAddedId] = useState<number | null>(null);
-    const [itemError, setItemError] = useState<{ productId: number; message: string } | null>(null);
     const addedTimerRef = useRef<number | null>(null);
 
     useEffect(() => {
@@ -50,7 +50,6 @@ export default function StoreIndex({ products, counts, filters }: StoreIndexProp
     function handleAddToCart(productId: number) {
         if (mutatingProductId !== null) return;
 
-        setItemError(null);
         setMutatingProductId(productId);
 
         router.post(
@@ -75,7 +74,7 @@ export default function StoreIndex({ products, counts, filters }: StoreIndexProp
                             : typeof errors.product_id === 'string'
                               ? errors.product_id
                               : 'Unable to add item to cart.';
-                    setItemError({ productId, message });
+                    toast.error(message);
                 },
                 onFinish: () => {
                     setMutatingProductId(null);
@@ -146,7 +145,6 @@ export default function StoreIndex({ products, counts, filters }: StoreIndexProp
                         const isSupplement = product.category === 'supplement';
                         const isAddingThis = mutatingProductId === product.id;
                         const isRecentlyAdded = recentlyAddedId === product.id;
-                        const errorForThis = itemError?.productId === product.id ? itemError.message : null;
                         const imageUrl =
                             product.image_url ??
                             (isSupplement
@@ -219,31 +217,24 @@ export default function StoreIndex({ products, counts, filters }: StoreIndexProp
                                             Sign in to add to cart
                                         </Link>
                                     ) : isMember ? (
-                                        <div>
-                                            {errorForThis && (
-                                                <p role="alert" className="mb-2 text-xs text-[#e5484d]">
-                                                    {errorForThis}
-                                                </p>
-                                            )}
-                                            <button
-                                                type="button"
-                                                disabled={outOfStock || mutatingProductId !== null}
-                                                onClick={() => handleAddToCart(product.id)}
-                                                className={`flex h-10 w-full cursor-pointer items-center justify-center rounded-lg px-4 text-sm font-medium transition-[background-color,color,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f97316] disabled:cursor-not-allowed disabled:opacity-45 motion-reduce:transition-none ${
-                                                    isRecentlyAdded
-                                                        ? 'bg-[#4cc38a] text-[#0f0f10]'
-                                                        : 'bg-[#ededed] text-[#0f0f10] hover:bg-white'
-                                                }`}
-                                            >
-                                                {outOfStock
-                                                    ? 'Out of stock'
-                                                    : isAddingThis
-                                                      ? 'Adding...'
-                                                      : isRecentlyAdded
-                                                        ? 'Added ✓'
-                                                        : 'Add to cart'}
-                                            </button>
-                                        </div>
+                                        <button
+                                            type="button"
+                                            disabled={outOfStock || mutatingProductId !== null}
+                                            onClick={() => handleAddToCart(product.id)}
+                                            className={`flex h-10 w-full cursor-pointer items-center justify-center rounded-lg px-4 text-sm font-medium transition-[background-color,color,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f97316] disabled:cursor-not-allowed disabled:opacity-45 motion-reduce:transition-none ${
+                                                isRecentlyAdded
+                                                    ? 'bg-[#4cc38a] text-[#0f0f10]'
+                                                    : 'bg-[#ededed] text-[#0f0f10] hover:bg-white'
+                                            }`}
+                                        >
+                                            {outOfStock
+                                                ? 'Out of stock'
+                                                : isAddingThis
+                                                  ? 'Adding...'
+                                                  : isRecentlyAdded
+                                                    ? 'Added ✓'
+                                                    : 'Add to cart'}
+                                        </button>
                                     ) : (
                                         <Link
                                             href="/personnel/inventory"
@@ -333,17 +324,7 @@ export default function StoreIndex({ products, counts, filters }: StoreIndexProp
                 </div>
             </header>
 
-            <main className="mx-auto max-w-[1440px] px-6 py-6 lg:px-8 lg:py-8">
-                {status && (
-                    <div
-                        role="status"
-                        className="mb-6 rounded-lg border border-[#4cc38a]/25 bg-[#4cc38a]/10 px-4 py-3 text-sm text-[#4cc38a]"
-                    >
-                        {status}
-                    </div>
-                )}
-                {storeBody}
-            </main>
+            <main className="mx-auto max-w-[1440px] px-6 py-6 lg:px-8 lg:py-8">{storeBody}</main>
         </div>
     );
 }

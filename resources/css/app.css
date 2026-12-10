@@ -711,3 +711,11 @@
         outline: 2px solid Highlight;
     }
 }
+
+/* Global toast accessibility: instant transitions under prefers-reduced-motion */
+@media (prefers-reduced-motion: reduce) {
+    [data-sonner-toast] {
+        transition: none !important;
+        animation: none !important;
+    }
+}

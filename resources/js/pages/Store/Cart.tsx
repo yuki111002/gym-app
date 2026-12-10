@@ -1,5 +1,6 @@
 import { Link, router } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
+import { toast } from 'sonner';
 
 import CartOrderTabs from '@/components/CartOrderTabs';
 import DashboardLayout from '@/layouts/DashboardLayout';
@@ -77,6 +78,7 @@ export default function StoreCart({ items }: StoreCartProps) {
                 onError: (errors) => {
                     const message = typeof errors.quantity === 'string' ? errors.quantity : 'Unable to update cart.';
                     setCheckoutError(message);
+                    toast.error(message);
                 },
                 onFinish: () => setIsMutatingCart(false),
             },
@@ -91,6 +93,9 @@ export default function StoreCart({ items }: StoreCartProps) {
         router.delete(`/cart/items/${productId}`, {
             preserveScroll: true,
             onSuccess: () => router.flushAll(),
+            onError: () => {
+                toast.error('Unable to remove item from cart.');
+            },
             onFinish: () => setIsMutatingCart(false),
         });
     }
@@ -113,6 +118,7 @@ export default function StoreCart({ items }: StoreCartProps) {
                               ? errors.cart
                               : 'Unable to place pickup order.';
                     setCheckoutError(message);
+                    toast.error(message);
                 },
                 onFinish: () => setIsPlacingOrder(false),
             },

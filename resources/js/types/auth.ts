@@ -9,9 +9,17 @@ export interface AuthUser {
     role: UserRole;
 }
 
+export interface FlashPayload {
+    id: string;
+    success: string | null;
+    error: string | null;
+    info: string | null;
+}
+
 export interface SharedProps {
     name: string;
     status: string | null;
+    flash?: FlashPayload | null;
     cart_count: number;
     auth: {
         user: AuthUser | null;

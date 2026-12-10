@@ -157,7 +157,7 @@ function GymBrandMark() {
 }
 
 export default function Welcome({ products, packages }: WelcomeProps) {
-    const { auth, name, status, errors } = usePage<SharedProps>().props;
+    const { auth, name, errors } = usePage<SharedProps>().props;
     const user = auth.user;
     const isPersonnel = user?.role === 'personnel';
     const dashboardHref = isPersonnel ? '/personnel/dashboard' : '/dashboard';
@@ -792,24 +792,14 @@ export default function Welcome({ products, packages }: WelcomeProps) {
             </header>
 
             <main className="flex-1">
-                {(status || errorMessages.length > 0) && (
+                {errorMessages.length > 0 && (
                     <div className="mx-auto max-w-7xl px-4 pt-4 sm:px-6 lg:px-8">
-                        {status && (
-                            <div
-                                role="status"
-                                className="rounded-xl border border-gym-accent/40 bg-gym-accent/12 px-4 py-3 text-sm font-medium text-gym-accent"
-                            >
-                                {status}
-                            </div>
-                        )}
-                        {errorMessages.length > 0 && (
-                            <div
-                                role="alert"
-                                className="mt-2 rounded-xl border border-gym-danger/50 bg-gym-danger/12 px-4 py-3 text-sm font-medium text-gym-danger"
-                            >
-                                {errorMessages[0]}
-                            </div>
-                        )}
+                        <div
+                            role="alert"
+                            className="rounded-xl border border-gym-danger/50 bg-gym-danger/12 px-4 py-3 text-sm font-medium text-gym-danger"
+                        >
+                            {errorMessages[0]}
+                        </div>
                     </div>
                 )}
 

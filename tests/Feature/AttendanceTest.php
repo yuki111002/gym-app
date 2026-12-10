@@ -58,7 +58,8 @@ class AttendanceTest extends TestCase
 
         $this->actingAs($member)
             ->post('/attendance/check-in', ['token' => $token])
-            ->assertRedirect('/attendance/scan');
+            ->assertRedirect('/attendance/scan')
+            ->assertSessionHas('status', 'Check-in confirmed. Enjoy your workout.');
 
         $log = AttendanceLog::where('user_id', $member->id)->first();
         $this->assertNotNull($log);
@@ -71,6 +72,8 @@ class AttendanceTest extends TestCase
                 ->component('Attendance/Scan')
                 ->has('logs', 1)
                 ->where('logs.0.status', 'valid')
+                ->where('flash.id', fn ($id) => is_string($id) && $id !== '')
+                ->where('flash.success', 'Check-in confirmed. Enjoy your workout.')
                 ->hasFlash('check_in_status', 'valid')
             );
     }

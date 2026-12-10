@@ -7,12 +7,11 @@ interface AuthLayoutProps {
     pageTitle: string;
     heading: string;
     subtitle: string;
-    status?: string | null;
     footer: ReactNode;
     children: ReactNode;
 }
 
-export default function AuthLayout({ pageTitle, heading, subtitle, status, footer, children }: AuthLayoutProps) {
+export default function AuthLayout({ pageTitle, heading, subtitle, footer, children }: AuthLayoutProps) {
     const { name } = usePage<SharedProps>().props;
     const brandName = name && name !== 'Laravel' ? name : 'GymBro';
 
@@ -77,15 +76,6 @@ export default function AuthLayout({ pageTitle, heading, subtitle, status, foote
                         </h1>
                         <p className="mt-1.5 text-sm leading-relaxed text-obsidian-muted">{subtitle}</p>
                     </div>
-
-                    {status && (
-                        <div
-                            role="status"
-                            className="mb-5 rounded-xl border border-gym-accent/40 bg-gym-accent/12 px-4 py-3 text-sm font-medium text-gym-accent"
-                        >
-                            {status}
-                        </div>
-                    )}
 
                     {children}
 

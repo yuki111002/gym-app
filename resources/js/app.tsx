@@ -1,13 +1,22 @@
 import '../css/app.css';
 import { createInertiaApp, router } from '@inertiajs/react';
 
-void createInertiaApp({
+import FlashToaster from '@/components/FlashToaster';
+import type { SharedProps } from '@/types/auth';
+
+void createInertiaApp<SharedProps>({
     serverHead: true,
     progress: {
         delay: 100,
         color: '#f97316',
         showSpinner: false,
     },
+    withApp: (app, { page }) => (
+        <>
+            {app}
+            <FlashToaster initialFlash={page.props.flash ?? null} />
+        </>
+    ),
 });
 
 if (import.meta.env.DEV && typeof document !== 'undefined') {

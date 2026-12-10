@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Services\CartService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Middleware;
 
@@ -31,6 +32,22 @@ class HandleInertiaRequests extends Middleware
             ...parent::share($request),
             'name' => config('app.name'),
             'status' => fn () => $request->session()->get('status'),
+            'flash' => function () use ($request): ?array {
+                $success = $request->session()->get('status');
+                $error = $request->session()->get('error');
+                $info = $request->session()->get('info');
+
+                if (! $success && ! $error && ! $info) {
+                    return null;
+                }
+
+                return [
+                    'id' => (string) Str::uuid(),
+                    'success' => is_string($success) ? $success : null,
+                    'error' => is_string($error) ? $error : null,
+                    'info' => is_string($info) ? $info : null,
+                ];
+            },
             'cart_count' => fn () => $this->cart->count($request->session()),
             'auth' => [
                 'user' => $user ? [
