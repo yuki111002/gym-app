@@ -1,0 +1,294 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Order;
+use App\Models\OrderItem;
+use App\Models\Product;
+use App\Models\User;
+use Database\Seeders\DatabaseSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
+use Tests\TestCase;
+
+class StoreAndOrdersTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_database_seeder_populates_merch_and_supplement_products_idempotently(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $firstCount = Product::count();
+
+        $this->seed(DatabaseSeeder::class);
+        $secondCount = Product::count();
+
+        $this->assertSame($firstCount, $secondCount);
+        $this->assertGreaterThanOrEqual(3, Product::where('category', 'merch')->count());
+        $this->assertGreaterThanOrEqual(3, Product::where('category', 'supplement')->count());
+    }
+
+    public function test_public_visitors_can_browse_active_products_and_filter_by_category(): void
+    {
+        Product::create([
+            'name' => 'Oversized Pump Tee',
+            'category' => 'merch',
+            'description' => 'Heavyweight cotton',
+            'price_cents' => 3200,
+            'stock' => 20,
+            'variant' => 'Black / L',
+            'is_active' => true,
+        ]);
+
+        Product::create([
+            'name' => 'Creatine Monohydrate',
+            'category' => 'supplement',
+            'description' => '300g micronized',
+            'price_cents' => 2900,
+            'stock' => 15,
+            'variant' => 'Unflavored',
+            'is_active' => true,
+        ]);
+
+        Product::create([
+            'name' => 'Discontinued Tank',
+            'category' => 'merch',
+            'price_cents' => 1500,
+            'stock' => 5,
+            'is_active' => false,
+        ]);
+
+        $this->get('/store')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Store/Index')
+                ->where('auth.user', null)
+                ->has('products', 2)
+            );
+
+        $this->get('/store?category=merch')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Store/Index')
+                ->has('products', 1)
+                ->where('products.0.name', 'Oversized Pump Tee')
+                ->where('products.0.category', 'merch')
+            );
+
+        $this->get('/store?category=supplement')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Store/Index')
+                ->has('products', 1)
+                ->where('products.0.name', 'Creatine Monohydrate')
+                ->where('products.0.category', 'supplement')
+            );
+    }
+
+    public function test_member_can_add_to_cart_and_checkout_decrementing_stock(): void
+    {
+        $member = User::factory()->create(['password' => 'password']);
+
+        $tee = Product::create([
+            'name' => 'Oversized Pump Tee',
+            'category' => 'merch',
+            'price_cents' => 3200,
+            'stock' => 5,
+            'variant' => 'Black / L',
+            'is_active' => true,
+        ]);
+
+        $creatine = Product::create([
+            'name' => 'Creatine 300g',
+            'category' => 'supplement',
+            'price_cents' => 2900,
+            'stock' => 10,
+            'variant' => 'Unflavored',
+            'is_active' => true,
+        ]);
+
+        $this->post('/login', [
+            'email' => $member->email,
+            'password' => 'password',
+        ])->assertRedirect('/dashboard');
+
+        $this->post('/cart/items', ['product_id' => $tee->id, 'quantity' => 2])
+            ->assertRedirect();
+
+        $this->post('/cart/items', ['product_id' => $creatine->id, 'quantity' => 1])
+            ->assertRedirect();
+
+        $this->get('/cart')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Store/Cart')
+                ->has('items', 2)
+                ->where('total_cents', 9300)
+            );
+
+        $this->post('/orders')->assertRedirect('/orders');
+
+        $order = Order::where('user_id', $member->id)->first();
+        $this->assertNotNull($order);
+        $this->assertSame(9300, $order->total_cents);
+        $this->assertSame('pending', $order->status);
+
+        $this->assertSame(2, OrderItem::where('order_id', $order->id)->count());
+        $this->assertSame(3, $tee->fresh()->stock);
+        $this->assertSame(9, $creatine->fresh()->stock);
+
+        $this->get('/cart')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Store/Cart')
+                ->has('items', 0)
+            );
+
+        $this->get('/orders')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Orders/Index')
+                ->has('orders', 1)
+                ->where('orders.0.total_cents', 9300)
+                ->where('orders.0.status', 'pending')
+            );
+    }
+
+    public function test_checkout_rejects_out_of_stock_quantities_and_rolls_back_atomically(): void
+    {
+        $member = User::factory()->create();
+        $p1 = Product::create([
+            'name' => 'Lifting Straps',
+            'category' => 'merch',
+            'price_cents' => 1800,
+            'stock' => 5,
+            'is_active' => true,
+        ]);
+        $p2 = Product::create([
+            'name' => 'Whey Isolate',
+            'category' => 'supplement',
+            'price_cents' => 5900,
+            'stock' => 1,
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($member)
+            ->post('/orders', [
+                'items' => [
+                    ['product_id' => $p1->id, 'quantity' => 2],
+                    ['product_id' => $p2->id, 'quantity' => 3],
+                ],
+            ])
+            ->assertSessionHasErrors('cart');
+
+        $this->assertSame(0, Order::where('user_id', $member->id)->count());
+        $this->assertSame(5, $p1->fresh()->stock);
+        $this->assertSame(1, $p2->fresh()->stock);
+    }
+
+    public function test_personnel_can_update_order_status_and_manage_inventory(): void
+    {
+        $staff = User::factory()->personnel()->create();
+        $member = User::factory()->create();
+        $product = Product::create([
+            'name' => 'Pre-Workout',
+            'category' => 'supplement',
+            'price_cents' => 4200,
+            'stock' => 10,
+            'variant' => 'Blood Orange',
+            'is_active' => true,
+        ]);
+
+        $order = Order::create([
+            'user_id' => $member->id,
+            'total_cents' => 4200,
+            'status' => 'pending',
+        ]);
+
+        OrderItem::create([
+            'order_id' => $order->id,
+            'product_id' => $product->id,
+            'quantity' => 1,
+            'unit_price_cents' => 4200,
+        ]);
+
+        $this->actingAs($staff)
+            ->get('/personnel/orders')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Personnel/Orders')
+                ->has('orders', 1)
+                ->where('orders.0.status', 'pending')
+            );
+
+        $orderPath = "/personnel/orders/{$order->id}";
+        $this->actingAs($staff)
+            ->patch($orderPath, ['status' => 'paid'])
+            ->assertRedirect();
+        $this->assertSame('paid', $order->fresh()->status);
+
+        $this->actingAs($staff)
+            ->patch($orderPath, ['status' => 'picked_up'])
+            ->assertRedirect();
+        $this->assertSame('picked_up', $order->fresh()->status);
+
+        $this->actingAs($staff)
+            ->get('/personnel/inventory')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Personnel/Inventory')
+                ->has('products', 1)
+            );
+
+        $this->actingAs($staff)
+            ->patch("/personnel/inventory/{$product->id}", [
+                'stock' => '42',
+                'is_active' => 'false',
+            ])
+            ->assertRedirect();
+
+        $updated = $product->fresh();
+        $this->assertSame(42, $updated->stock);
+        $this->assertFalse($updated->is_active);
+    }
+
+    public function test_members_are_forbidden_from_personnel_order_and_inventory_endpoints(): void
+    {
+        $member = User::factory()->create();
+        $product = Product::create([
+            'name' => 'Lifting Straps',
+            'category' => 'merch',
+            'price_cents' => 1800,
+            'stock' => 8,
+            'is_active' => true,
+        ]);
+        $order = Order::create([
+            'user_id' => $member->id,
+            'total_cents' => 1800,
+            'status' => 'pending',
+        ]);
+
+        $this->actingAs($member)->get('/personnel/orders')->assertForbidden();
+        $this->actingAs($member)
+            ->patch("/personnel/orders/{$order->id}", ['status' => 'paid'])
+            ->assertForbidden();
+
+        $this->actingAs($member)->get('/personnel/inventory')->assertForbidden();
+        $this->actingAs($member)
+            ->patch("/personnel/inventory/{$product->id}", ['stock' => '99', 'is_active' => 'true'])
+            ->assertForbidden();
+
+        $this->assertSame('pending', $order->fresh()->status);
+        $this->assertSame(8, $product->fresh()->stock);
+    }
+
+    public function test_guests_are_redirected_from_member_and_personnel_store_routes(): void
+    {
+        $this->get('/cart')->assertRedirect('/login');
+        $this->post('/cart/items')->assertRedirect('/login');
+        $this->get('/orders')->assertRedirect('/login');
+        $this->post('/orders')->assertRedirect('/login');
+        $this->get('/personnel/orders')->assertRedirect('/login');
+        $this->get('/personnel/inventory')->assertRedirect('/login');
+    }
+}

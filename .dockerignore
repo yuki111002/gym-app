@@ -1,28 +1,28 @@
-# Build outputs & dependencies
-target/
+# Dependencies & build outputs
+vendor/
 node_modules/
 public/build/
 public/hot
 bootstrap/ssr/
+bootstrap/cache/*.php
 .vite/
 
 # Secrets & local environment
 .env
 .env.*
+!.env.example
 
 # Version control, local tooling & non-runtime directories
 .git/
 .gitignore
 .gitattributes
 .github/
-.agents/
-.cargo/
 .vercel/
 tests/
-scripts/
 coverage/
 playwright-report/
 test-results/
+.phpunit.result.cache
 *.md
 
 # Runtime storage & local logs

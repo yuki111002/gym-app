@@ -1,20 +1,3 @@
-FROM lukemathwalker/cargo-chef:latest-rust-1-slim-bookworm AS chef
-WORKDIR /app
-
-FROM chef AS planner
-COPY Cargo.toml Cargo.lock build.rs ./
-COPY src ./src
-RUN cargo chef prepare --recipe-path recipe.json
-
-FROM chef AS builder
-COPY --from=planner /app/recipe.json recipe.json
-RUN cargo chef cook --release --locked --recipe-path recipe.json
-
-COPY Cargo.toml Cargo.lock build.rs ./
-COPY src ./src
-COPY database ./database
-RUN cargo build --release --locked
-
 FROM node:22-slim AS frontend
 WORKDIR /app
 
@@ -25,23 +8,29 @@ COPY tsconfig.json vite.config.ts ./
 COPY resources ./resources
 RUN npm run build
 
-FROM debian:bookworm-slim AS runtime
+FROM dunglas/frankenphp:1-php8.4-bookworm AS runtime
 WORKDIR /app
 
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends ca-certificates \
-    && rm -rf /var/lib/apt/lists/*
+RUN install-php-extensions pdo_pgsql pgsql opcache pcntl intl
 
-COPY --from=builder /app/target/release/gym-app /app/gym-app
-COPY public /app/public
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+
+COPY composer.json composer.lock ./
+RUN composer install --no-dev --no-autoloader --no-scripts --no-interaction --prefer-dist
+
+COPY . .
 COPY --from=frontend /app/public/build /app/public/build
-COPY resources/views /app/resources/views
 
-RUN mkdir -p /app/storage/app /app/storage/logs
+RUN composer dump-autoload --optimize --no-dev --no-interaction \
+    && php artisan package:discover --ansi \
+    && mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
+    && chmod -R 775 storage bootstrap/cache
 
 ENV APP_ENV=production \
-    HOST=0.0.0.0
+    LOG_CHANNEL=stderr \
+    DB_CONNECTION=pgsql \
+    SESSION_DRIVER=database
 
 EXPOSE 8000
 
-CMD ["/app/gym-app"]
+CMD ["sh", "-c", "exec frankenphp php-server --listen 0.0.0.0:${PORT:-8000} --root public/"]

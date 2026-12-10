@@ -1,45 +1,23 @@
-# Laravel for Rust Application
+# GymBro — Laravel 13 Application
 
-This is a full-stack Laravel for Rust application with an Inertia + React + TypeScript + Tailwind frontend.
+Full-stack Laravel 13 (PHP 8.4) application with an Inertia.js + React 19 + TypeScript + Tailwind CSS v4 frontend, Neon PostgreSQL database, and FrankenPHP container deployment on Vercel.
 
 ## Project Layout
 
-- `src/app.rs` — Application configuration (`Application::configure()`), migrations, auth, routing, and middleware.
-- `src/routes/` — Route definitions (`web.rs`, `api.rs`, `channels.rs`).
-- `src/http/handlers/` — Request handlers organized by resource.
-- `src/http/middleware/` — Application middleware (including `HandleInertiaRequests`).
-- `src/models/` — Database models and factories.
-- `src/config/` — Application configuration structs.
-- `src/console/` — Console commands.
-- `src/events/` & `src/listeners/` — Application events and listeners.
-- `database/migrations/` — SQL migrations.
-- `resources/js/pages/` — Inertia React page components.
-- `tests/` — Feature and direct component tests (`#[laravel::test]`).
+- `bootstrap/app.php` — Application routing, trusted proxies (`*`), Inertia middleware, and role alias.
+- `routes/web.php` & `routes/api.php` — Web and API route definitions.
+- `app/Http/Controllers/` — Resource controllers for auth, dashboards, packages, subscriptions, QR attendance, storefront, cart, orders, and personnel console.
+- `app/Http/Middleware/` — `HandleInertiaRequests` and `EnsureRole`.
+- `app/Http/Requests/` — Form request validation (`LoginRequest`, `RegisterRequest`).
+- `app/Models/` — Eloquent models (`User`, `Product`, `ServicePackage`, `Subscription`, `Order`, `OrderItem`, `AttendanceLog`).
+- `app/Services/` — `AttendanceTokenService` (daily rotating UTC HMAC-SHA256 QR token) and `CartService`.
+- `database/migrations/`, `database/factories/`, `database/seeders/` — Schema migrations, factories, and idempotent seeders.
+- `resources/views/app.blade.php` & `resources/js/pages/` — Blade root template and Inertia React 19 pages.
+- `tests/Feature/` & `tests/Unit/` — PHPUnit test suite running against in-memory SQLite.
 
 ## Commands
 
-- **Verification gate:** Run `npm run verify` as the sole verification gate before finishing a task. Do not run `cargo` commands manually unless Rust files were modified.
-- **Rust iteration:** When iterating on Rust files, use `cargo check --tests` and targeted `cargo test <module>` during the loop, and rely on `npm run verify` for the final gate.
-- Run app commands: `laravel <command>` (e.g. `laravel route:list`, `laravel list`, `laravel migrate`), or `cargo run -- <command>` if the `laravel` CLI is not installed
-- Auto-fix frontend lint/format: `npm run check:fix`
-
-## Conventions
-
-- Check the installed framework docs first. Never guess Laravel for Rust APIs from Laravel PHP or other Rust frameworks—use the `writing-laravel-rust-apps` skill to locate and read the exact Markdown docs for the installed `laravel-rust` version.
-- Check sibling files before adding new code and match the application's existing patterns. Be disciplined about creating new folders—organize cleanly by domain, keep a model's factory and policy in the same file as the model, and group small sets of events or listeners together rather than splitting every type into its own file.
-- Keep handlers lean and resource-oriented, using standard CRUD actions (`index`, `show`, `create`, `store`, `edit`, `update`, `destroy`). When an operation doesn't fit those verbs, create a focused sub-resource handler module rather than adding custom verb functions to an existing resource.
-- Write expressive, direct, idiomatic Rust. Favor clear domain names, short cohesive functions, and shallow structure over layers of indirection (no speculative repositories or abstract wrappers). Use comments sparingly—only for a non-obvious *why*, never to narrate what the code does.
-- Keep tests straightforward and focused on app behavior. Write HTTP feature tests (`app.get`, `app.post`, etc.) with subsystem fakes (`queue::fake`, `mail::fake`, etc.), and test jobs, listeners, and scheduled logic directly in their own test files. Verify changes with real tests rather than throwaway scripts, and do not test framework behavior itself.
-
-## Skills
-
-Load the relevant skill under `.agents/skills/` when working on these areas:
-
-- `writing-laravel-rust-apps` — Locating version-matched framework docs, application structure, resource handlers, action functions, and Rust style.
-- `database-and-models` — Models, typed queries, relationships, forward-only migrations, schema builder, and factories.
-- `validation-and-input` — Typed request bodies (`Valid<T>`), query structs (`Query<T>`), authorization hooks, and custom rules.
-- `auth-and-authorization` — Session/request authentication, auth pages, `#[policy]` structs, and permission checks.
-- `queues-and-workflows` — Queued jobs, durable workflows, events, listeners, and scheduled tasks.
-- `testing-laravel-rust-apps` — Writing feature tests, database/factory/seeder setup, faking subsystems, and testing jobs and scheduled code directly.
-- `inertia-frontend` — Building Inertia v3 + React + TypeScript pages, forms, shared props, and Vite Plus assets.
-- `upgrading-laravel-rust` — Upgrading `laravel-rust` to the latest release and applying applicable changes from the bundled `docs/upgrade.md`.
+- **Verification gate:** `npm run verify` (`tsc --noEmit`, `npm run build`, `php artisan test`)
+- **Backend tests:** `php artisan test`
+- **Frontend lint/format:** `npm run check` / `npm run check:fix`
+- **Local dev:** `npm run dev` (starts `php artisan serve`, `php artisan queue:listen`, and Vite)

@@ -1,5 +1,11 @@
-# Rust
-/target
+# Composer & PHP
+/vendor
+/bootstrap/cache/*.php
+/storage/*.key
+/storage/pail
+.phpunit.result.cache
+/database/*.sqlite
+/database/*.sqlite-journal
 
 # Node and Vite
 /node_modules
@@ -14,4 +20,11 @@
 
 # Local environment
 .env
-/.cargo/config.local.toml
+.env.backup
+.env.production
+.env.testing
+
+# Logs
+/storage/logs/*.log
+npm-debug.log
+yarn-error.log
